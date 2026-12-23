@@ -1,0 +1,17 @@
+{
+  "name": "Cyber Portfolio",
+  "short_name": "Cyber Portfolio",
+  "description": "Reusable cyber security portfolio: control evidence, human review, exceptions, and audit reports.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#fafafa",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

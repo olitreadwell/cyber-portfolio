@@ -1,0 +1,39 @@
+name: Dependabot release-age sweep
+
+# A Dependabot pull request can open while its releases are younger than MIN_AGE_DAYS.
+# The open event then gives it no auto-merge.
+# This twice-weekly sweep checks every open Dependabot pull request again.
+# Those updates then mature into auto-merge on their own.
+on:
+  schedule:
+    # 15:00 Coordinated Universal Time is 04:00 Pacific/Auckland in New Zealand daylight time.
+    # It is 03:00 in New Zealand standard time.
+    # The sweep stays inside the quiet window.
+    - cron: '0 15 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: dependabot-release-age-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    name: Enable auto-merge for matured updates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sweep open Dependabot pull requests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MIN_AGE_DAYS: 3
+          REQUIRE_GREEN_CHECKS: 'true'
+        run: |
+          for url in $(gh pr list --state open --app dependabot --json url -q '.[].url'); do
+            node scripts/dependabot-auto-merge.mjs "$url" || echo "sweep: error on $url"
+          done

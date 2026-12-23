@@ -1,0 +1,39 @@
+name: Code Review
+
+on:
+  # Re-reviewing on every push to a bot branch replayed the whole model review.
+  # That happened once per Dependabot and Renovate commit.
+  # New revisions are reviewed when the pull request is opened or marked ready for review.
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: code-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  alibaba-open-code-review:
+    name: Alibaba open-code-review
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run open-code-review
+        # Advisory gate.
+        # It posts review comments when a model endpoint is configured.
+        # It must never block a merge only because the review secrets are absent on a repo.
+        continue-on-error: true
+        uses: alibaba/open-code-review@main
+        with:
+          # Input names come from the action.yml of the action. The old
+          # `LLM_API_KEY`, `LLM_BASE_URL`, and `LLM_MODEL` keys matched no input,
+          # so the action read an empty endpoint and exited 1 every run.
+          # github_token keeps its default value from action.yml.
+          llm_url: ${{ secrets.LLM_BASE_URL }}
+          llm_auth_token: ${{ secrets.LLM_API_KEY }}
+          llm_model: ${{ secrets.LLM_MODEL }}
+          llm_use_anthropic: ${{ secrets.LLM_USE_ANTHROPIC || 'false' }}

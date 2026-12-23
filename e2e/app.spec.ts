@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test';
+
+test('homepage renders and health answers', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Cyber Portfolio' })).toBeVisible();
+
+  const health = await request.get('/health');
+  expect(health.status()).toBe(200);
+  await expect(health.json()).resolves.toMatchObject({ status: 'ok' });
+});
+
+test('openapi spec is served and swagger ui renders', async ({ page, request }) => {
+  const spec = await request.get('/api/openapi.json');
+  expect(spec.status()).toBe(200);
+  const body = (await spec.json()) as { openapi: string; paths: Record<string, unknown> };
+  expect(body.openapi).toBe('3.1.0');
+  expect(body.paths['/api/hello']).toBeDefined();
+
+  await page.goto('/docs');
+  await expect(page.locator('.swagger-ui .info .title')).toContainText('Cyber Portfolio API', {
+    timeout: 15_000,
+  });
+  await expect(page.locator('.swagger-ui .opblock')).toHaveCount(5);
+});
+
+test('workbench demo reviews evidence and records an exception', async ({ page }) => {
+  await page.goto('/workbench');
+  await expect(page.getByRole('heading', { name: 'Control Evidence Workbench' })).toBeVisible();
+  await expect(page.getByText('50%', { exact: true })).toBeVisible();
+
+  await page
+    .getByRole('button', { name: 'Accept evidence for Multi-factor authentication is enforced' })
+    .click();
+  await expect(page.getByText('63%', { exact: true })).toBeVisible();
+
+  await page.getByLabel('Control', { exact: true }).selectOption('e8-patch-operating-systems');
+  await page.getByLabel('Reason').fill('Vendor patch is delayed.');
+  await page.getByLabel('Owner').fill('Oli Treadwell');
+  await page.getByLabel('Expires').fill('2027-01-15');
+  await page.getByRole('button', { name: 'Record exception' }).click();
+  await expect(page.getByText('Vendor patch is delayed.', { exact: true })).toBeVisible();
+});
