@@ -37,16 +37,25 @@ function deriveControlStatus(
   openException: EvidenceException | null
 ): ControlStatus {
   if (openException) return 'exception';
-  if (evidence.some((record) => record.status === 'fail')) return 'fail';
-  if (evidence.some((record) => record.status === 'error')) return 'error';
-  if (evidence.some((record) => record.status === 'pass' && record.reviewState === 'accepted')) {
-    return 'pass';
+  const currentByCheck = new Map<string, EvidenceRecord>();
+  for (const record of evidence) {
+    const current = currentByCheck.get(record.checkId);
+    if (!current || Date.parse(record.observedAt) >= Date.parse(current.observedAt)) {
+      currentByCheck.set(record.checkId, record);
+    }
   }
-  if (evidence.some((record) => record.status === 'manual' && record.reviewState === 'accepted')) {
-    return 'manual';
+  const current = [...currentByCheck.values()];
+  if (current.length === 0) return 'not-tested';
+  if (current.some((record) => record.status === 'fail')) return 'fail';
+  if (current.some((record) => record.status === 'error')) return 'error';
+  const allAccepted = current.every(
+    (record) =>
+      record.reviewState === 'accepted' && (record.status === 'pass' || record.status === 'manual')
+  );
+  if (allAccepted) {
+    return current.some((record) => record.status === 'pass') ? 'pass' : 'manual';
   }
-  if (evidence.length > 0) return 'needs-review';
-  return 'not-tested';
+  return 'needs-review';
 }
 
 function latestEvidenceForControl(

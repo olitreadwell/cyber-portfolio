@@ -56,6 +56,128 @@ describe('audit report builder', () => {
     ).toBe('fail');
   });
 
+  it('uses the latest run when a later check passes and is accepted', () => {
+    const pack: ControlPack = {
+      id: 'single-control',
+      name: 'Single control pack',
+      version: '1.0.0',
+      framework: 'essential-eight',
+      controls: [
+        {
+          id: 'control-one',
+          framework: 'essential-eight',
+          title: 'Control one',
+          outcome: 'Outcome.',
+          evidenceExpectation: 'Evidence.',
+        },
+      ],
+    };
+    const makeRun = (id: string, status: CheckRun['status'], observedAt: string): CheckRun => ({
+      id,
+      checkId: 'check-one',
+      controlIds: ['control-one'],
+      targetId: 'target-one',
+      status,
+      summary: `Run ${id}`,
+      detail: 'Detail.',
+      source: 'test',
+      observedAt,
+      durationMs: 1,
+    });
+    const oldFailure = recordEvidence({
+      runs: [makeRun('old-failure', 'fail', '2026-12-20T00:00:00.000Z')],
+      ledger: [],
+      recordedAt: '2026-12-20T00:01:00.000Z',
+    })[0] as EvidenceRecord;
+    const latestPass = reviewEvidenceRecord({
+      record: recordEvidence({
+        runs: [makeRun('latest-pass', 'pass', '2026-12-23T00:00:00.000Z')],
+        ledger: [oldFailure],
+        recordedAt: '2026-12-23T00:01:00.000Z',
+      })[0] as EvidenceRecord,
+      decision: 'accepted',
+      reviewer: 'Reviewer',
+      note: '',
+      reviewedAt: '2026-12-23T00:02:00.000Z',
+    });
+
+    const report = buildAuditReport({
+      pack,
+      targetName: 'Target',
+      targetId: 'target',
+      ledger: [oldFailure, latestPass],
+      exceptions: [],
+      generatedAt: '2026-12-23T00:03:00.000Z',
+    });
+
+    expect(report.controls[0]?.status).toBe('pass');
+    expect(report.coverage).toBe(1);
+  });
+
+  it('does not let an older accepted run hide a later rejected run', () => {
+    const pack: ControlPack = {
+      id: 'single-control',
+      name: 'Single control pack',
+      version: '1.0.0',
+      framework: 'essential-eight',
+      controls: [
+        {
+          id: 'control-one',
+          framework: 'essential-eight',
+          title: 'Control one',
+          outcome: 'Outcome.',
+          evidenceExpectation: 'Evidence.',
+        },
+      ],
+    };
+    const makeRun = (id: string, observedAt: string): CheckRun => ({
+      id,
+      checkId: 'check-one',
+      controlIds: ['control-one'],
+      targetId: 'target-one',
+      status: 'pass',
+      summary: `Run ${id}`,
+      detail: 'Detail.',
+      source: 'test',
+      observedAt,
+      durationMs: 1,
+    });
+    const oldAccepted = reviewEvidenceRecord({
+      record: recordEvidence({
+        runs: [makeRun('old', '2026-12-20T00:00:00.000Z')],
+        ledger: [],
+        recordedAt: '2026-12-20T00:01:00.000Z',
+      })[0] as EvidenceRecord,
+      decision: 'accepted',
+      reviewer: 'Reviewer',
+      note: '',
+      reviewedAt: '2026-12-20T00:02:00.000Z',
+    });
+    const latestRejected = reviewEvidenceRecord({
+      record: recordEvidence({
+        runs: [makeRun('latest', '2026-12-23T00:00:00.000Z')],
+        ledger: [oldAccepted],
+        recordedAt: '2026-12-23T00:01:00.000Z',
+      })[0] as EvidenceRecord,
+      decision: 'rejected',
+      reviewer: 'Reviewer',
+      note: 'Evidence no longer matches the target.',
+      reviewedAt: '2026-12-23T00:02:00.000Z',
+    });
+
+    const report = buildAuditReport({
+      pack,
+      targetName: 'Target',
+      targetId: 'target',
+      ledger: [oldAccepted, latestRejected],
+      exceptions: [],
+      generatedAt: '2026-12-23T00:03:00.000Z',
+    });
+
+    expect(report.controls[0]?.status).toBe('needs-review');
+    expect(report.coverage).toBe(0);
+  });
+
   it('turns a failure into an exception only while the exception is open', () => {
     const openException = createEvidenceException({
       id: 'exception-os',
