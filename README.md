@@ -4,6 +4,8 @@ Reusable cyber security portfolio pieces. The first piece is the **Control Evide
 
 The demo runs against a bundled sample target. It never tests a real system.
 
+![Control Evidence Workbench dashboard](docs/evidence/workbench.png)
+
 ## Portfolio pieces
 
 | Piece | What it shows | Status |
