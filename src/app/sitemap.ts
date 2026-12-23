@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const pages = [
     { path: '', priority: 1 },
     { path: '/workbench', priority: 0.9 },
+    { path: '/verifier', priority: 0.9 },
     { path: '/contact', priority: 0.8 },
     { path: '/feedback', priority: 0.8 },
     { path: '/help', priority: 0.8 },

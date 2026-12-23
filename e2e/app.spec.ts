@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('homepage renders and health answers', async ({ page, request }) => {
@@ -39,4 +40,31 @@ test('workbench demo reviews evidence and records an exception', async ({ page }
   await page.getByLabel('Expires').fill('2027-01-15');
   await page.getByRole('button', { name: 'Record exception' }).click();
   await expect(page.getByText('Vendor patch is delayed.', { exact: true })).toBeVisible();
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export bundle' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('evidence-bundle.json');
+  const filePath = await download.path();
+  expect(filePath).not.toBeNull();
+  const exported = JSON.parse(await readFile(filePath as string, 'utf8')) as {
+    manifest?: { algorithm?: string };
+  };
+  expect(exported.manifest?.algorithm).toBe('sha256');
+});
+
+test('verifier detects a tampered bundle and recovers with the clean sample', async ({ page }) => {
+  await page.goto('/verifier');
+  await expect(page.getByRole('heading', { name: 'Evidence Bundle Verifier' })).toBeVisible();
+  await expect(page.getByText('Valid', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Simulate tamper' }).click();
+  await expect(page.getByText('Invalid', { exact: true })).toBeVisible();
+  await expect(page.getByText('CONTENT_HASH_MISMATCH', { exact: true })).toBeVisible();
+  await expect(page.getByText('RECORD_DIGEST_MISMATCH', { exact: true })).toBeVisible();
+  await expect(page.getByText('REPORT_DERIVATION_MISMATCH', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Load clean sample' }).click();
+  await expect(page.getByText('Valid', { exact: true })).toBeVisible();
+  await expect(page.getByText('No issues found.', { exact: true })).toBeVisible();
 });

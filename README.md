@@ -1,8 +1,8 @@
 # Cyber Portfolio
 
-Reusable cyber security portfolio pieces. The first piece is the **Control Evidence Workbench**, a TypeScript and Next.js app that turns security controls into automated checks, hashed evidence, human reviews, time-boxed exceptions, and an audit report.
+Reusable cyber security portfolio pieces. The first piece is the **Control Evidence Workbench**, a TypeScript and Next.js app that turns security controls into automated checks, hashed evidence, human reviews, time-boxed exceptions, and an audit report. The second piece is the **Evidence Bundle Verifier**, which checks that an exported bundle still matches its evidence, reviews, exceptions, and report.
 
-The demo runs against a bundled sample target. It never tests a real system.
+Both demos run against a bundled sample target. They never test a real system.
 
 ![Control Evidence Workbench dashboard](docs/evidence/workbench.png)
 
@@ -11,6 +11,7 @@ The demo runs against a bundled sample target. It never tests a real system.
 | Piece | What it shows | Status |
 | --- | --- | --- |
 | Control Evidence Workbench | Control to check to evidence to review to report. TypeScript domain logic, Next.js UI, tests, and audit trail. | Working demo |
+| Evidence Bundle Verifier | Offline integrity checks for exported bundles, including review fields and report derivation. Browser page and CLI. | Working demo |
 
 ## Quick start
 
@@ -21,13 +22,33 @@ pnpm run dev
 
 Open `http://localhost:3000/workbench`.
 
+Open `http://localhost:3000/verifier` for the bundle verifier.
+
 ## Demo flow
 
 1. Open `/workbench` and review the 8-control Essential Eight sample pack.
 2. Accept or reject unreviewed evidence. Coverage updates from the ledger, not from a stored badge.
 3. Record a time-boxed exception for the failed operating-system patch check.
-4. Download the Markdown audit report or open the preview.
-5. Run the sample checks again to see append-only evidence records.
+4. Click **Export bundle**, open `/verifier`, and verify the downloaded JSON.
+5. Download the Markdown audit report or run the sample checks again to see append-only records.
+
+## Verifier flow
+
+![Evidence Bundle Verifier dashboard](docs/evidence/verifier.png)
+
+1. Open `/verifier` and confirm the clean sample bundle passes all checks.
+2. Click **Simulate tamper** to edit one evidence summary outside the app.
+3. Confirm the verifier reports the changed content hash, record digest, and derived report.
+4. Click **Load clean sample** to recover.
+5. Download the bundle, then verify the file from the shell:
+
+```bash
+pnpm run verify:bundle evidence-bundle.json
+```
+
+![Evidence Bundle Verifier showing tamper failures](docs/evidence/verifier-tampered.png)
+
+The command exits `0` for a valid bundle, `1` for an invalid bundle, and `2` when the file cannot be read. Add `--json` for machine-readable output.
 
 ## Commands
 
@@ -38,6 +59,7 @@ Open `http://localhost:3000/workbench`.
 | `pnpm run test` | Vitest unit, component, and axe checks |
 | `pnpm run test:coverage` | Coverage gate |
 | `pnpm run test:e2e` | Playwright end-to-end flow |
+| `pnpm run verify:bundle <file>` | Verify one exported JSON bundle from the shell |
 | `pnpm run lint` | ESLint |
 | `pnpm run typecheck` | TypeScript strict check |
 | `pnpm run check` | Full gate before a commit |
@@ -50,16 +72,26 @@ Open `http://localhost:3000/workbench`.
 - `src/lib/workbench/evidence-ledger.ts`: append-only evidence records with SHA-256 content hashes and one-time human review.
 - `src/lib/workbench/exception-register.ts`: time-boxed exceptions with owner, expiry, and close rules.
 - `src/lib/workbench/report-builder.ts`: derives control status, coverage, and the Markdown report.
+- `src/lib/workbench/canonical-hash.ts`: deterministic canonical JSON and SHA-256 hashing.
+- `src/lib/workbench/evidence-bundle.ts`: builds versioned bundles and their integrity manifests.
+- `src/lib/workbench/evidence-bundle-verifier.ts`: validates shape, hashes, review fields, exceptions, report derivation, and duplicate ids.
+- `src/lib/workbench/bundle-cli.ts`: file-based CLI output and exit codes.
 - `src/components/workbench/workbench-dashboard.tsx`: interactive demo UI.
 - `src/app/workbench/page.tsx`: public route that loads the sample session.
+- `src/components/verifier/evidence-verifier.tsx`: interactive verifier UI.
+- `src/app/verifier/page.tsx`: public verifier route.
+- `scripts/verify-evidence-bundle.ts`: CLI entry point.
 
 ## Design and decisions
 
 - [Design brief](docs/design/0001-control-evidence-workbench.md)
+- [Verifier design brief](docs/design/0002-evidence-bundle-verifier.md)
 - [Glossary](GLOSSARY.md)
 - [ADR 0001: immutable evidence ledger](docs/adr/0001-immutable-evidence-ledger.md)
 - [ADR 0002: bundled sample target](docs/adr/0002-bundled-sample-target.md)
+- [ADR 0003: tamper-evident bundle manifests](docs/adr/0003-tamper-evident-bundle-manifests.md)
 - [Learning note](docs/learning/0001-control-evidence.md)
+- [Verifier learning note](docs/learning/0002-tamper-evident-bundles.md)
 
 ## Safety rules
 
@@ -68,6 +100,8 @@ Open `http://localhost:3000/workbench`.
 - A failed adapter records an error. It never becomes a pass.
 - An exception is a visible, time-boxed gap. It is not coverage.
 - A human reviewer accepts or rejects evidence. The app does not auto-approve.
+- A bundle manifest detects edits and report drift. It is not a signature and does not prove who created the bundle.
+- Input bundles are untrusted. The verifier checks sizes, types, and paths without executing bundle content.
 
 ## Quality gates
 

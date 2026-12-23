@@ -11,6 +11,10 @@ describe('HomePage', () => {
       'href',
       '/workbench'
     );
+    expect(screen.getByRole('link', { name: 'Verify a bundle' })).toHaveAttribute(
+      'href',
+      '/verifier'
+    );
   });
 
   it('has no axe violations', async () => {

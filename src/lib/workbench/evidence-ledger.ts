@@ -1,22 +1,10 @@
-import { sha256 } from '@noble/hashes/sha2.js';
-import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+import { hashCanonicalJson } from '@/lib/workbench/canonical-hash';
 import type {
   CheckRun,
   EvidencePayload,
   EvidenceRecord,
   ReviewDecision,
 } from '@/lib/workbench/types';
-
-function canonicalJson(value: unknown): string {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
-  const entries = Object.entries(value as Record<string, unknown>).sort(([left], [right]) =>
-    left < right ? -1 : left > right ? 1 : 0
-  );
-  return `{${entries
-    .map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`)
-    .join(',')}}`;
-}
 
 /**
  * Hash an evidence payload with SHA-256 over canonical JSON.
@@ -25,7 +13,7 @@ function canonicalJson(value: unknown): string {
  * @returns Lowercase hex digest
  */
 export function hashEvidencePayload(payload: EvidencePayload): string {
-  return bytesToHex(sha256(utf8ToBytes(canonicalJson(payload))));
+  return hashCanonicalJson(payload);
 }
 
 /** Input for recording one batch of evidence. */

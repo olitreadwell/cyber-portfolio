@@ -17,8 +17,9 @@ export default function HomePage() {
         </p>
         <h1 className="mt-2 text-4xl font-semibold tracking-tight">Cyber Portfolio</h1>
         <p className="mt-4 max-w-2xl text-lg text-neutral-700 dark:text-neutral-300">
-          Working tools for security controls, evidence, human review, and audit-ready reporting.
-          Each piece is small enough to inspect and reusable across security and compliance roles.
+          Working tools for security controls, evidence, human review, verifiable bundles, and
+          audit-ready reporting. Each piece is small enough to inspect and reusable across security
+          and compliance roles.
         </p>
         <div className="mt-6 flex flex-wrap gap-4">
           <Link
@@ -26,6 +27,12 @@ export default function HomePage() {
             href="/workbench"
           >
             Open the workbench
+          </Link>
+          <Link
+            className="rounded border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
+            href="/verifier"
+          >
+            Verify a bundle
           </Link>
           <Link
             className="rounded border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
@@ -40,21 +47,38 @@ export default function HomePage() {
         <h2 id="pieces-heading" className="text-2xl font-semibold">
           Portfolio pieces
         </h2>
-        <article className="mt-4 rounded border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
-          <p className="text-sm font-medium text-neutral-600 dark:text-neutral-400">01</p>
-          <h3 className="mt-1 text-xl font-semibold">Control Evidence Workbench</h3>
-          <p className="mt-2 text-neutral-700 dark:text-neutral-300">
-            A TypeScript and Next.js app that turns security controls into checks, hashed evidence,
-            human reviews, time-boxed exceptions, and a downloadable audit report. It runs against a
-            bundled sample target, so the demo never touches a real system.
-          </p>
-          <Link
-            className="mt-4 inline-block text-blue-700 underline dark:text-blue-400"
-            href="/workbench"
-          >
-            Open Control Evidence Workbench
-          </Link>
-        </article>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <article className="rounded border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
+            <p className="text-sm font-medium text-neutral-600 dark:text-neutral-400">01</p>
+            <h3 className="mt-1 text-xl font-semibold">Control Evidence Workbench</h3>
+            <p className="mt-2 text-neutral-700 dark:text-neutral-300">
+              A TypeScript and Next.js app that turns security controls into checks, hashed
+              evidence, human reviews, time-boxed exceptions, and a downloadable audit report. It
+              runs against a bundled sample target, so the demo never touches a real system.
+            </p>
+            <Link
+              className="mt-4 inline-block text-blue-700 underline dark:text-blue-400"
+              href="/workbench"
+            >
+              Open Control Evidence Workbench
+            </Link>
+          </article>
+          <article className="rounded border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
+            <p className="text-sm font-medium text-neutral-600 dark:text-neutral-400">02</p>
+            <h3 className="mt-1 text-xl font-semibold">Evidence Bundle Verifier</h3>
+            <p className="mt-2 text-neutral-700 dark:text-neutral-300">
+              Export the workbench state as a versioned bundle, then verify it locally. The tool
+              recomputes evidence hashes, review digests, exception and report digests, and the
+              derived audit report. Edits outside the app become visible issues with exact paths.
+            </p>
+            <Link
+              className="mt-4 inline-block text-blue-700 underline dark:text-blue-400"
+              href="/verifier"
+            >
+              Open Evidence Bundle Verifier
+            </Link>
+          </article>
+        </div>
       </section>
 
       <section aria-labelledby="why-heading">

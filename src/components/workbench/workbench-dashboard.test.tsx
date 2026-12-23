@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { WorkbenchDashboard } from '@/components/workbench/workbench-dashboard';
 import { createSampleSession } from '@/lib/workbench/sample-session';
@@ -49,6 +49,36 @@ describe('WorkbenchDashboard', () => {
 
     expect(screen.getByText('Vendor patch is delayed.')).toBeInTheDocument();
     expect(screen.getAllByText('exception').length).toBeGreaterThan(0);
+  });
+
+  it('exports a bundle from the current workbench state', () => {
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    const createObjectURL = vi.fn(() => 'blob:bundle');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', { value: createObjectURL, configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectURL, configurable: true });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    try {
+      renderDashboard();
+      fireEvent.click(screen.getByRole('button', { name: 'Export bundle' }));
+
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:bundle');
+      expect(click).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/Verifiable evidence bundle downloaded/)).toBeInTheDocument();
+    } finally {
+      click.mockRestore();
+      Object.defineProperty(URL, 'createObjectURL', {
+        value: originalCreate,
+        configurable: true,
+      });
+      Object.defineProperty(URL, 'revokeObjectURL', {
+        value: originalRevoke,
+        configurable: true,
+      });
+    }
   });
 
   it('has no axe violations', async () => {

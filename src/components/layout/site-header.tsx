@@ -23,6 +23,9 @@ export function SiteHeader() {
           <Link href="/workbench" className="hover:underline">
             Workbench
           </Link>
+          <Link href="/verifier" className="hover:underline">
+            Verifier
+          </Link>
         </nav>
         <ThemeToggle />
       </div>

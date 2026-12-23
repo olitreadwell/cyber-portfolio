@@ -43,6 +43,8 @@ run_if_present src/app/api/hello/route.ts "hello status" "200" "$(curl -s -o /de
 # Optional routes: only present in apps that ship OpenAPI/Swagger docs.
 run_if_present src/app/api/openapi.json/route.ts "openapi status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/openapi.json")"
 run_if_present src/app/docs/route.ts "docs status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/docs")"
+run_if_present src/app/workbench/page.tsx "workbench status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/workbench")"
+run_if_present src/app/verifier/page.tsx "verifier status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/verifier")"
 check "homepage status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/")"
 
 echo "smoke: all green"

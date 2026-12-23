@@ -1,6 +1,6 @@
 # Cyber Portfolio
 
-> Reusable cyber security portfolio: control evidence, human review, exceptions, and audit reports.
+> Reusable cyber security portfolio: control evidence, human review, exceptions, audit reports, and verifiable evidence bundles.
 
 ## Pages
 
@@ -9,6 +9,7 @@
 - [Feedback](/feedback)
 - [Help](/help)
 - [Login](/login)
+- [Verifier](/verifier)
 - [Workbench](/workbench)
 
 ## APIs

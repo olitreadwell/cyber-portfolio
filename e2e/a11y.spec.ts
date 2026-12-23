@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const routes = ['/', '/workbench', '/contact', '/feedback', '/help', '/login'];
+const routes = ['/', '/workbench', '/verifier', '/contact', '/feedback', '/help', '/login'];
 const themes = [
   { name: 'light', colorScheme: 'light' as const, background: 'lab(98.26 0 0)' },
   { name: 'dark', colorScheme: 'dark' as const, background: 'lab(2.75381 0 0)' },

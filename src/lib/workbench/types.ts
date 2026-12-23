@@ -220,3 +220,135 @@ export interface AuditReport {
   /** Share of controls with accepted evidence, from 0 to 1. */
   coverage: number;
 }
+
+/** Target fields kept in an exported evidence bundle. */
+export interface EvidenceBundleTarget {
+  /** Stable target identifier. */
+  id: string;
+  /** Human-readable target name. */
+  name: string;
+  /** ISO timestamp when the target snapshot was captured. */
+  capturedAt: string;
+}
+
+/** One record digest in a bundle manifest. */
+export interface EvidenceBundleRecordDigest {
+  /** Evidence identifier the digest covers. */
+  id: string;
+  /** SHA-256 digest of the full evidence record. */
+  digest: string;
+}
+
+/** Integrity manifest for an evidence bundle. */
+export interface EvidenceBundleManifest {
+  /** Hash algorithm used by every digest in the manifest. */
+  algorithm: 'sha256';
+  /** Full-record digests in ledger order. */
+  recordDigests: EvidenceBundleRecordDigest[];
+  /** Digest of the exception register. */
+  exceptionsDigest: string;
+  /** Digest of the derived audit report. */
+  reportDigest: string;
+  /** Digest of the bundle payload without the manifest. */
+  bundleDigest: string;
+}
+
+/** Versioned audit package produced by the workbench. */
+export interface EvidenceBundle {
+  /** Schema version for the bundle shape. */
+  schemaVersion: 1;
+  /** Stable bundle identifier. */
+  bundleId: string;
+  /** ISO timestamp when the bundle was generated. */
+  generatedAt: string;
+  /** Control pack used to derive the report. */
+  pack: ControlPack;
+  /** Target summary without snapshot file contents. */
+  target: EvidenceBundleTarget;
+  /** Evidence ledger. */
+  ledger: EvidenceRecord[];
+  /** Exception register. */
+  exceptions: EvidenceException[];
+  /** Audit report derived from the ledger and exceptions. */
+  report: AuditReport;
+  /** Integrity manifest for the bundle. */
+  manifest: EvidenceBundleManifest;
+}
+
+/** Severity for one verification issue. */
+export type VerificationSeverity = 'critical' | 'high' | 'medium';
+
+/** Machine-readable verification issue code. */
+export type VerificationIssueCode =
+  | 'INVALID_JSON'
+  | 'INPUT_TOO_LARGE'
+  | 'INVALID_BUNDLE_SHAPE'
+  | 'UNSUPPORTED_SCHEMA_VERSION'
+  | 'INVALID_MANIFEST'
+  | 'INVALID_EVIDENCE_RECORD'
+  | 'INVALID_EXCEPTION'
+  | 'INVALID_REPORT'
+  | 'DUPLICATE_EVIDENCE_ID'
+  | 'DUPLICATE_CHECK_RUN_ID'
+  | 'DUPLICATE_EXCEPTION_ID'
+  | 'UNKNOWN_CONTROL_REFERENCE'
+  | 'TARGET_MISMATCH'
+  | 'CONTENT_HASH_MISMATCH'
+  | 'RECORD_DIGEST_COUNT_MISMATCH'
+  | 'RECORD_DIGEST_MISMATCH'
+  | 'EXCEPTIONS_DIGEST_MISMATCH'
+  | 'REPORT_DIGEST_MISMATCH'
+  | 'REPORT_DERIVATION_MISMATCH'
+  | 'BUNDLE_DIGEST_MISMATCH';
+
+/** One problem found while verifying an evidence bundle. */
+export interface VerificationIssue {
+  /** Stable issue code. */
+  code: VerificationIssueCode;
+  /** How much the issue affects trust in the package. */
+  severity: VerificationSeverity;
+  /** JSON path to the affected field. */
+  path: string;
+  /** Plain-English explanation. */
+  message: string;
+}
+
+/** One verification check row shown in the UI. */
+export interface VerificationCheck {
+  /** Stable check identifier. */
+  id: string;
+  /** Human-readable check name. */
+  label: string;
+  /** Whether the check found no issues. */
+  passed: boolean;
+  /** Short explanation of the result. */
+  detail: string;
+}
+
+/** Counts shown with a verification result. */
+export interface VerificationSummary {
+  /** Number of evidence records inspected. */
+  evidenceRecords: number;
+  /** Number of exceptions inspected. */
+  exceptions: number;
+  /** Number of controls in the pack. */
+  controls: number;
+  /** Total number of issues. */
+  issues: number;
+  /** Number of critical issues. */
+  criticalIssues: number;
+}
+
+/** Result of verifying one evidence bundle. */
+export interface VerificationResult {
+  /** Overall result. */
+  status: 'valid' | 'invalid';
+  /** Bundle identifier when one could be read. */
+  bundleId: string | null;
+  /** Counts from the bundle and verification run. */
+  summary: VerificationSummary;
+  /** Per-check results in display order. */
+  checks: VerificationCheck[];
+  /** Issues found during verification. */
+  issues: VerificationIssue[];
+}

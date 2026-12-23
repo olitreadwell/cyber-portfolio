@@ -5,8 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { WorkbenchStatusBadge } from '@/components/workbench/workbench-status-badge';
+import { downloadTextFile } from '@/lib/download-file';
 import { createDefaultAdapters } from '@/lib/workbench/adapters';
 import { runSecurityChecks } from '@/lib/workbench/check-runner';
+import { buildEvidenceBundle } from '@/lib/workbench/evidence-bundle';
 import {
   closeEvidenceException,
   createEvidenceException,
@@ -15,34 +18,9 @@ import {
 import { recordEvidence, reviewEvidenceRecord } from '@/lib/workbench/evidence-ledger';
 import { buildAuditReport, renderAuditReportMarkdown } from '@/lib/workbench/report-builder';
 import type { SampleSession } from '@/lib/workbench/sample-session';
-import type {
-  ControlStatus,
-  EvidenceException,
-  EvidenceRecord,
-  ReviewDecision,
-} from '@/lib/workbench/types';
+import type { EvidenceException, EvidenceRecord, ReviewDecision } from '@/lib/workbench/types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-const STATUS_STYLES: Record<ControlStatus, string> = {
-  pass: 'bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200',
-  manual: 'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200',
-  'needs-review': 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
-  fail: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
-  error: 'bg-red-200 text-red-950 dark:bg-red-900 dark:text-red-100',
-  exception: 'bg-purple-100 text-purple-900 dark:bg-purple-950 dark:text-purple-200',
-  'not-tested': 'bg-neutral-200 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200',
-};
-
-function StatusBadge({ status }: { status: ControlStatus }) {
-  return (
-    <span
-      className={`inline-flex rounded px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[status]}`}
-    >
-      {status}
-    </span>
-  );
-}
 
 function openExceptionCount(exceptions: EvidenceException[], now: string): number {
   return exceptions.filter((exception) => getExceptionStatus(exception, now) === 'open').length;
@@ -160,18 +138,34 @@ export function WorkbenchDashboard({ session }: { session: SampleSession }) {
   }
 
   function handleDownloadReport() {
-    if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    const downloaded = downloadTextFile({
+      content: markdown,
+      filename: 'control-evidence-report.md',
+      mimeType: 'text/markdown',
+    });
+    if (!downloaded) {
       setMessage('Report preview is ready. Download is unavailable in this environment.');
       return;
     }
-    const blob = new Blob([markdown], { type: 'text/markdown' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'control-evidence-report.md';
-    link.click();
-    URL.revokeObjectURL(url);
     setMessage('Markdown report downloaded.');
+  }
+
+  function handleExportBundle() {
+    const bundle = buildEvidenceBundle({
+      session: { ...session, ledger, exceptions },
+      generatedAt: now,
+    });
+    const text = JSON.stringify(bundle, null, 2);
+    const downloaded = downloadTextFile({
+      content: text,
+      filename: 'evidence-bundle.json',
+      mimeType: 'application/json',
+    });
+    if (!downloaded) {
+      setMessage('Bundle export is unavailable in this environment.');
+      return;
+    }
+    setMessage('Verifiable evidence bundle downloaded. Paste it into the verifier to check it.');
   }
 
   return (
@@ -187,9 +181,12 @@ export function WorkbenchDashboard({ session }: { session: SampleSession }) {
             audit report. The demo uses a bundled sample target and does not test real systems.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button type="button" onClick={handleRunChecks}>
             Run sample checks
+          </Button>
+          <Button type="button" onClick={handleExportBundle} className="bg-neutral-700">
+            Export bundle
           </Button>
           <Button type="button" onClick={handleDownloadReport} className="bg-neutral-700">
             Download markdown
@@ -266,7 +263,7 @@ export function WorkbenchDashboard({ session }: { session: SampleSession }) {
                     {row.control.title}
                   </th>
                   <td className="px-3 py-2">
-                    <StatusBadge status={row.status} />
+                    <WorkbenchStatusBadge status={row.status} />
                   </td>
                   <td className="px-3 py-2">{row.evidenceCount}</td>
                   <td className="px-3 py-2">

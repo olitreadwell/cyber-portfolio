@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: 'Cyber Portfolio',
   description:
-    'Working cyber security portfolio pieces: control evidence, human review, and audit reports.',
+    'Working cyber security portfolio pieces: control evidence, human review, verifiable bundles, and audit reports.',
   manifest: '/manifest.webmanifest',
   alternates: {
     canonical: '/',
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Cyber Portfolio',
     description:
-      'Working cyber security portfolio pieces: control evidence, human review, and audit reports.',
+      'Working cyber security portfolio pieces: control evidence, human review, verifiable bundles, and audit reports.',
     url: '/',
     siteName: 'Cyber Portfolio',
     type: 'website',
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     card: 'summary',
     title: 'Cyber Portfolio',
     description:
-      'Working cyber security portfolio pieces: control evidence, human review, and audit reports.',
+      'Working cyber security portfolio pieces: control evidence, human review, verifiable bundles, and audit reports.',
   },
 };
 
