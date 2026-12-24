@@ -4,9 +4,9 @@ Reusable walkthrough for security engineering, GRC, and application security rol
 
 ## 60-second summary
 
-This repo turns security controls into checks, hashed evidence, human reviews, time-boxed exceptions, and derived audit reports. Exported bundles carry SHA-256 manifests. An optional Ed25519 signature binds a bundle to a key in the reviewer's trust store. A mapping validator checks a crosswalk from the Essential Eight to three target frameworks.
+This repo turns security controls into checks, hashed evidence, human reviews, time-boxed exceptions, and derived audit reports. Exported bundles carry SHA-256 manifests. An optional Ed25519 signature binds a bundle to a key in the reviewer's trust store. A mapping validator checks a crosswalk from the Essential Eight to three target frameworks. A comparator reports drift between two verified bundles.
 
-The workbench answers which controls have accepted evidence, which gaps are open, and who owns each exception. The verifier answers whether a bundle still matches its ledger and report, and whether a trusted key signed it. The mapping validator answers which target references resolve and where crosswalk coverage is incomplete.
+The workbench answers which controls have accepted evidence, which gaps are open, and who owns each exception. The verifier answers whether a bundle still matches its ledger and report, and whether a trusted key signed it. The mapping validator answers which target references resolve and where crosswalk coverage is incomplete. The comparator answers what changed since the baseline and whether the two bundles are comparable.
 
 ## Five-minute demo
 
@@ -40,6 +40,19 @@ The signer refuses a tampered bundle or a key file readable by group or others. 
 3. Click **Simulate broken mapping**. The target id `A.99.99` produces `UNKNOWN_TARGET_CONTROL` and `MISSING_CONTROL_COVERAGE`, and ISO coverage falls to 7/8.
 4. Click **Load clean sample** to recover.
 
+## Compare bundles demo (60 seconds)
+
+1. Open `http://localhost:3000/compare` and confirm the drift sample moves coverage from 50% to 75%.
+2. Point at the three control changes: MFA moves to pass, backups move to manual, and operating-system patching becomes an exception.
+3. Point at the evidence and review sections. One restore record was added and the MFA record review changed from unreviewed to accepted.
+4. Point at the signature section. The baseline is signed by `demo-auditor-2026` and the current bundle is unsigned. Say that trust still comes from the verifier trust store.
+5. Click **Show unchanged** to show zero drift, then click **Load drift sample** to restore the demo.
+6. Run the same comparison from the shell:
+
+```bash
+pnpm run compare:bundles baseline.json current.json --markdown
+```
+
 ## Architecture in one minute
 
 - `src/lib/workbench/evidence-ledger.ts`: append-only records with content hashes and one-time human review.
@@ -50,6 +63,9 @@ The signer refuses a tampered bundle or a key file readable by group or others. 
 - `src/lib/workbench/evidence-bundle-verifier.ts`: verifies untrusted bundle input and returns issue codes with JSON paths.
 - `src/lib/workbench/control-mapping.ts`: resolves crosswalk references, rejects duplicates, and derives coverage by target framework.
 - `src/lib/workbench/mapping-catalog.ts`: versioned target frameworks and controls plus the demo Essential Eight crosswalk.
+- `src/lib/workbench/evidence-bundle-compare.ts`: compares verified bundles by stable identifiers and derives drift.
+- `src/lib/workbench/bundle-comparison-report.ts`: formats the drift report for terminals and Markdown.
+- `src/lib/workbench/bundle-compare-cli.ts`: verifies two bundle files and runs the comparison.
 
 ## Design decisions to explain
 
@@ -61,6 +77,7 @@ The signer refuses a tampered bundle or a key file readable by group or others. 
 - Private keys never enter the repository, browser, or bundle. The demo public key has no matching private key in the repo.
 - The signing CLI reads one owner-only key file, refuses group or world permissions before reading it, and refuses to sign a bundle that fails integrity checks.
 - A crosswalk resolves every target id through a catalog. Broken references make it invalid, while partial mappings stay visible as warnings.
+- The comparator verifies payload integrity first, then matches evidence and exceptions by stable id. It reports signature metadata without making a trust decision.
 
 ## Questions interviewers ask
 
@@ -96,9 +113,14 @@ A signature does not prove the control checks are correct or complete. The repo 
 
 A spreadsheet cannot tell a stale target control id from a current one. The catalog lookup catches unknown references, duplicate rows, and missing coverage before a reviewer relies on the mapping.
 
+**Why compare bundles by id instead of using a text diff?**
+
+Every export has new timestamps, digests, and signature bytes. Comparing by stable id turns that noise into a short list of control, evidence, review, exception, and signature changes.
+
 ## Reuse in other interviews
 
 - For application security roles, focus on untrusted input, trust boundaries, and the signed bundle flow.
 - For GRC roles, focus on Essential Eight controls, exception ownership, crosswalk validation, and report derivation.
+- For assurance roles, focus on baseline comparison, exception expiry, review drift, and signature key changes.
 - For platform roles, focus on the append-only ledger, deterministic hashing, and parity between the browser verifier and the CLI.
 - For general developer roles, focus on pure domain modules, typed boundaries, tests, and the design record in `docs/design/`.

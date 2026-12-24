@@ -1,6 +1,6 @@
 # Cyber Portfolio
 
-Reusable cyber security portfolio pieces. The **Control Evidence Workbench** turns security controls into automated checks, hashed evidence, human reviews, time-boxed exceptions, and an audit report. The **Evidence Bundle Verifier** checks bundle integrity and optional Ed25519 signatures. The **Control Mapping Validator** checks a crosswalk from the Essential Eight to ISO/IEC 27001:2022, NIST CSF 2.0, and SOC 2.
+Reusable cyber security portfolio pieces. The **Control Evidence Workbench** turns security controls into automated checks, hashed evidence, human reviews, time-boxed exceptions, and an audit report. The **Evidence Bundle Verifier** checks bundle integrity and optional Ed25519 signatures. The **Control Mapping Validator** checks a crosswalk from the Essential Eight to ISO/IEC 27001:2022, NIST CSF 2.0, and SOC 2. The **Evidence Bundle Comparator** reports assurance drift between two verified bundles.
 
 All demos run against bundled sample data. They never test a real system.
 
@@ -13,6 +13,7 @@ All demos run against bundled sample data. They never test a real system.
 | Control Evidence Workbench | Control to check to evidence to review to report. TypeScript domain logic, Next.js UI, tests, and audit trail. | Working demo |
 | Evidence Bundle Verifier | Offline integrity and optional Ed25519 authenticity checks for exported bundles. Browser page and CLI. | Working demo |
 | Control Mapping Validator | Cross-framework crosswalk validation with catalog lookups, coverage by framework, and partial-mapping warnings. | Working demo |
+| Evidence Bundle Comparator | Structured drift report for coverage, controls, evidence, reviews, exceptions, and signing key changes. Browser page and CLI. | Working demo |
 
 ## Quick start
 
@@ -26,6 +27,8 @@ Open `http://localhost:3000/workbench`.
 Open `http://localhost:3000/verifier` for the bundle verifier.
 
 Open `http://localhost:3000/mappings` for the control mapping validator.
+
+Open `http://localhost:3000/compare` for the bundle comparator.
 
 ## Demo flow
 
@@ -73,6 +76,24 @@ The key file must contain 64 hex characters and must not be readable by group or
 3. Click **Simulate broken mapping**. The target id `A.99.99` triggers `UNKNOWN_TARGET_CONTROL` and `MISSING_CONTROL_COVERAGE`, and ISO coverage drops to 7/8.
 4. Click **Load clean sample** to recover.
 
+## Comparator flow
+
+![Evidence Bundle Comparator dashboard](docs/evidence/compare.png)
+
+1. Open `/compare`. The baseline is the signed demo bundle at 50% coverage. The current bundle accepts MFA evidence, adds accepted restore evidence, records an operating-system patch exception, and is unsigned. Coverage rises to 75%.
+2. Point at the three control changes: MFA moves to pass, backups move to manual, and operating-system patching moves from fail to an open exception.
+3. Point at the evidence, review, exception, and signature sections. The page shows one added evidence record, one modified MFA record, one review change, one added exception, and a signature removal.
+4. Click **Show unchanged** to compare the current bundle with itself. The result shows no drift. Click **Load drift sample** to restore the demo.
+5. Click **Download drift report** to save the Markdown report, or compare files from the shell:
+
+```bash
+pnpm run compare:bundles baseline.json current.json
+pnpm run compare:bundles baseline.json current.json --markdown
+pnpm run compare:bundles baseline.json current.json --json
+```
+
+The command verifies payload integrity for both bundles before comparing them. It exits `0` when both bundles compare, `1` when either bundle is invalid, and `2` when a file cannot be read.
+
 ## Commands
 
 | Command | Purpose |
@@ -83,6 +104,7 @@ The key file must contain 64 hex characters and must not be readable by group or
 | `pnpm run test:coverage` | Coverage gate |
 | `pnpm run test:e2e` | Playwright end-to-end flow |
 | `pnpm run verify:bundle <file>` | Verify one exported JSON bundle from the shell |
+| `pnpm run compare:bundles <baseline.json> <current.json>` | Compare two verified bundles from the shell |
 | `pnpm run sign:bundle <file> --key-file <key.hex> --key-id <id>` | Sign a verified bundle with a local Ed25519 key |
 | `pnpm run lint` | ESLint |
 | `pnpm run typecheck` | TypeScript strict check |
@@ -104,6 +126,10 @@ The key file must contain 64 hex characters and must not be readable by group or
 - `src/lib/workbench/evidence-bundle-verifier.ts`: validates shape, hashes, review fields, exceptions, report derivation, and duplicate ids.
 - `src/lib/workbench/control-mapping.ts`: validates crosswalk references, duplicates, per-framework coverage, and partial warnings.
 - `src/lib/workbench/mapping-catalog.ts`: versioned framework and target control catalog plus the demo Essential Eight crosswalk.
+- `src/lib/workbench/evidence-bundle-compare.ts`: compares two verified bundles by stable identifiers and derives drift.
+- `src/lib/workbench/bundle-comparison-report.ts`: formats drift as terminal text and Markdown.
+- `src/lib/workbench/bundle-compare-cli.ts`: reads two bundle files, verifies integrity, and returns text, JSON, or Markdown.
+- `src/lib/workbench/demo-bundle-comparison.ts`: deterministic baseline and current bundles for the public demo.
 - `src/lib/workbench/bundle-cli.ts`: file-based CLI output and exit codes.
 - `src/components/workbench/workbench-dashboard.tsx`: interactive demo UI.
 - `src/app/workbench/page.tsx`: public route that loads the sample session.
@@ -111,7 +137,10 @@ The key file must contain 64 hex characters and must not be readable by group or
 - `src/app/verifier/page.tsx`: public verifier route.
 - `src/components/mappings/control-mapping-validator.tsx`: interactive mapping validator UI.
 - `src/app/mappings/page.tsx`: public mapping validator route.
+- `src/components/compare/bundle-comparator.tsx`: interactive bundle comparator UI.
+- `src/app/compare/page.tsx`: public comparator route.
 - `scripts/verify-evidence-bundle.ts`: CLI entry point.
+- `scripts/compare-evidence-bundles.ts`: comparator CLI entry point.
 - `scripts/sign-evidence-bundle.ts`: signing CLI entry point.
 
 ## Design and decisions
@@ -121,6 +150,7 @@ The key file must contain 64 hex characters and must not be readable by group or
 - [Signed bundles design brief](docs/design/0003-signed-evidence-bundles.md)
 - [Mapping validator design brief](docs/design/0004-control-mapping-validator.md)
 - [Local signing design brief](docs/design/0005-local-bundle-signing.md)
+- [Comparator design brief](docs/design/0006-evidence-bundle-comparator.md)
 - [Interview walkthrough](docs/interview-walkthrough.md)
 - [Glossary](GLOSSARY.md)
 - [ADR 0001: immutable evidence ledger](docs/adr/0001-immutable-evidence-ledger.md)
@@ -129,11 +159,13 @@ The key file must contain 64 hex characters and must not be readable by group or
 - [ADR 0004: verify signatures against a trust store](docs/adr/0004-verify-bundle-signatures-against-a-trust-store.md)
 - [ADR 0005: validate crosswalks against a versioned catalog](docs/adr/0005-validate-crosswalks-with-a-catalog.md)
 - [ADR 0006: sign bundles from an owner-only key file](docs/adr/0006-sign-bundles-from-an-owner-only-key-file.md)
+- [ADR 0007: compare verified bundles by stable identifiers](docs/adr/0007-compare-verified-bundles-by-stable-identifiers.md)
 - [Learning note](docs/learning/0001-control-evidence.md)
 - [Verifier learning note](docs/learning/0002-tamper-evident-bundles.md)
 - [Signed bundles learning note](docs/learning/0003-signed-evidence-bundles.md)
 - [Mapping validator learning note](docs/learning/0004-control-mapping-validator.md)
 - [Local signing learning note](docs/learning/0005-local-bundle-signing.md)
+- [Comparator learning note](docs/learning/0006-evidence-bundle-comparator.md)
 
 ## Safety rules
 
@@ -146,6 +178,7 @@ The key file must contain 64 hex characters and must not be readable by group or
 - A public key must come from a separate trust store. The verifier never trusts a key embedded in the bundle.
 - Demo signing keys exist only for the sample bundle. Their private keys were discarded and must not be reused.
 - Private key files must stay owner-only and out of git. The signing command refuses group or world readable keys.
+- Bundle comparison verifies payload integrity and shows signature metadata. It does not decide whether a signing key is trusted.
 - Input bundles are untrusted. The verifier checks sizes, types, and paths without executing bundle content.
 - Crosswalk mappings are illustrative. A control owner must review every rationale before relying on a mapping for an audit.
 

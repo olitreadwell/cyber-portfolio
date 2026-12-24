@@ -6,6 +6,7 @@ const routes = [
   '/workbench',
   '/verifier',
   '/mappings',
+  '/compare',
   '/contact',
   '/feedback',
   '/help',

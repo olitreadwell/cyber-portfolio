@@ -45,6 +45,8 @@ run_if_present src/app/api/openapi.json/route.ts "openapi status" "200" "$(curl 
 run_if_present src/app/docs/route.ts "docs status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/docs")"
 run_if_present src/app/workbench/page.tsx "workbench status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/workbench")"
 run_if_present src/app/verifier/page.tsx "verifier status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/verifier")"
+run_if_present src/app/mappings/page.tsx "mappings status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/mappings")"
+run_if_present src/app/compare/page.tsx "compare status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/compare")"
 check "homepage status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/")"
 
 echo "smoke: all green"

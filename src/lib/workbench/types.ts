@@ -397,3 +397,185 @@ export interface VerificationResult {
   /** Issues found during verification. */
   issues: VerificationIssue[];
 }
+
+/** A warning that limits how much a bundle comparison can prove. */
+export type BundleComparisonWarningCode =
+  'TARGET_MISMATCH' | 'PACK_MISMATCH' | 'PACK_VERSION_MISMATCH' | 'BASELINE_AFTER_CURRENT';
+
+/** One compatibility warning from a bundle comparison. */
+export interface BundleComparisonWarning {
+  /** Stable warning code. */
+  code: BundleComparisonWarningCode;
+  /** How much the warning affects interpretation of the comparison. */
+  severity: 'high' | 'medium';
+  /** Plain-English explanation. */
+  message: string;
+}
+
+/** Identifying metadata for one side of a bundle comparison. */
+export interface BundleSnapshotSummary {
+  /** Bundle identifier. */
+  bundleId: string;
+  /** ISO timestamp when the bundle was generated. */
+  generatedAt: string;
+  /** Target identifier. */
+  targetId: string;
+  /** Target name. */
+  targetName: string;
+  /** Control pack identifier. */
+  packId: string;
+  /** Control pack version. */
+  packVersion: string;
+}
+
+/** Coverage movement between two bundles. */
+export interface BundleCoverageChange {
+  /** Coverage share in the baseline bundle, from 0 to 1. */
+  baseline: number;
+  /** Coverage share in the current bundle, from 0 to 1. */
+  current: number;
+  /** Current coverage minus baseline coverage. */
+  delta: number;
+}
+
+/** One control status change between two bundles. */
+export interface ControlStatusChange {
+  /** Control identifier. */
+  controlId: string;
+  /** Control title. */
+  title: string;
+  /** Derived status in the baseline bundle, or null when the control is absent. */
+  baselineStatus: ControlStatus | null;
+  /** Derived status in the current bundle, or null when the control is absent. */
+  currentStatus: ControlStatus | null;
+  /** Evidence count in the baseline bundle. */
+  baselineEvidenceCount: number;
+  /** Evidence count in the current bundle. */
+  currentEvidenceCount: number;
+}
+
+/** One evidence record addition, removal, or modification. */
+export interface EvidenceComparisonChange {
+  /** Evidence identifier. */
+  recordId: string;
+  /** Whether the record was added, removed, or changed. */
+  kind: 'added' | 'removed' | 'modified';
+  /** Check that produced the record. */
+  checkId: string;
+  /** Controls the record supports. */
+  controlIds: string[];
+  /** Fields that differ when a record was modified. */
+  changedFields: string[];
+}
+
+/** One human review change on an evidence record present in both bundles. */
+export interface ReviewComparisonChange {
+  /** Evidence identifier. */
+  recordId: string;
+  /** Controls the record supports. */
+  controlIds: string[];
+  /** Review state in the baseline bundle. */
+  baselineReviewState: ReviewState;
+  /** Review state in the current bundle. */
+  currentReviewState: ReviewState;
+  /** Reviewer in the baseline bundle. */
+  baselineReviewer: string | null;
+  /** Reviewer in the current bundle. */
+  currentReviewer: string | null;
+  /** Review fields that differ. */
+  changedFields: string[];
+}
+
+/** One exception addition, removal, or modification. */
+export interface ExceptionComparisonChange {
+  /** Exception identifier. */
+  exceptionId: string;
+  /** Control covered by the exception. */
+  controlId: string;
+  /** Whether the exception was added, removed, or changed. */
+  kind: 'added' | 'removed' | 'modified';
+  /** Derived exception status in the baseline bundle, or null when absent. */
+  baselineStatus: ExceptionStatus | null;
+  /** Derived exception status in the current bundle, or null when absent. */
+  currentStatus: ExceptionStatus | null;
+  /** Exception fields or derived status that differ. */
+  changedFields: string[];
+  /** Accountable owner in the current bundle, or baseline when removed. */
+  owner: string;
+  /** ISO expiry in the current bundle, or baseline when removed. */
+  expiresAt: string;
+}
+
+/** Signature metadata shown for one bundle. */
+export interface BundleSignatureSnapshot {
+  /** Whether a signature is present. */
+  signed: boolean;
+  /** Signature algorithm when present. */
+  algorithm: EvidenceBundleSignature['algorithm'] | null;
+  /** Signing key identifier when present. */
+  keyId: string | null;
+  /** Signing timestamp when present. */
+  signedAt: string | null;
+}
+
+/** Signature metadata comparison between two bundles. */
+export interface BundleSignatureComparison {
+  /** Signature metadata from the baseline bundle. */
+  baseline: BundleSignatureSnapshot;
+  /** Signature metadata from the current bundle. */
+  current: BundleSignatureSnapshot;
+  /** Whether the signature presence or key identifier changed. */
+  keyChanged: boolean;
+}
+
+/** Counts of each comparison change type. */
+export interface BundleComparisonSummary {
+  /** Added evidence records. */
+  addedEvidence: number;
+  /** Removed evidence records. */
+  removedEvidence: number;
+  /** Modified evidence records. */
+  modifiedEvidence: number;
+  /** Review changes on shared evidence records. */
+  reviewChanges: number;
+  /** Added exceptions. */
+  addedExceptions: number;
+  /** Removed exceptions. */
+  removedExceptions: number;
+  /** Modified exceptions, including expiry-driven status changes. */
+  modifiedExceptions: number;
+  /** Control status changes. */
+  controlChanges: number;
+}
+
+/** Structured drift report between two evidence bundles. */
+export interface BundleComparison {
+  /** Whether any assurance state or signature identity changed. */
+  status: 'changed' | 'unchanged';
+  /** False when a high severity compatibility warning exists. */
+  comparable: boolean;
+  /** Baseline bundle metadata. */
+  baseline: BundleSnapshotSummary;
+  /** Current bundle metadata. */
+  current: BundleSnapshotSummary;
+  /** Coverage movement. */
+  coverage: BundleCoverageChange;
+  /** Signature metadata movement. */
+  signature: BundleSignatureComparison;
+  /** Compatibility warnings. */
+  warnings: BundleComparisonWarning[];
+  /** Counts by change type. */
+  summary: BundleComparisonSummary;
+  /** Controls whose derived status changed. */
+  controlChanges: ControlStatusChange[];
+  /** Added, removed, or modified evidence records. */
+  evidenceChanges: EvidenceComparisonChange[];
+  /** Human review changes on shared evidence records. */
+  reviewChanges: ReviewComparisonChange[];
+  /** Added, removed, or modified exceptions. */
+  exceptionChanges: ExceptionComparisonChange[];
+}
+
+/** Outcome from parsing and comparing two bundle JSON strings. */
+export type BundleComparisonOutcome =
+  { ok: true; comparison: BundleComparison } | { ok: false; message: string };

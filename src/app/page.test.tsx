@@ -19,6 +19,10 @@ describe('HomePage', () => {
       'href',
       '/mappings'
     );
+    expect(screen.getByRole('link', { name: 'Compare bundles' })).toHaveAttribute(
+      'href',
+      '/compare'
+    );
   });
 
   it('has no axe violations', async () => {

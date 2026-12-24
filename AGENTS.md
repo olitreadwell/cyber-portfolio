@@ -36,7 +36,8 @@ A reusable cyber security portfolio. The workbench in `src/lib/workbench/` and
 reviews, exceptions, and audit reports. The verifier checks exported bundles
 and optional Ed25519 signatures against an explicit trust store. The mapping
 validator checks cross-framework crosswalks against a versioned catalog. The
-demos use bundled sample data and never test real systems.
+bundle comparator compares two verified bundles and reports assurance drift.
+The demos use bundled sample data and never test real systems.
 
 ## Rules
 

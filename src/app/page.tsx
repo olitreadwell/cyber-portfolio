@@ -42,6 +42,12 @@ export default function HomePage() {
           </Link>
           <Link
             className="rounded border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
+            href="/compare"
+          >
+            Compare bundles
+          </Link>
+          <Link
+            className="rounded border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
             href="/help"
           >
             Site help
@@ -97,6 +103,21 @@ export default function HomePage() {
               href="/mappings"
             >
               Open Control Mapping Validator
+            </Link>
+          </article>
+          <article className="rounded border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
+            <p className="text-sm font-medium text-neutral-600 dark:text-neutral-400">04</p>
+            <h3 className="mt-1 text-xl font-semibold">Evidence Bundle Comparator</h3>
+            <p className="mt-2 text-neutral-700 dark:text-neutral-300">
+              Compare two verified bundles by stable identifiers. Coverage movement, control status
+              changes, evidence and review drift, exception changes, and signing key changes appear
+              in one drift report.
+            </p>
+            <Link
+              className="mt-4 inline-block text-blue-700 underline dark:text-blue-400"
+              href="/compare"
+            >
+              Open Evidence Bundle Comparator
             </Link>
           </article>
         </div>

@@ -29,6 +29,9 @@ export function SiteHeader() {
           <Link href="/mappings" className="hover:underline">
             Mappings
           </Link>
+          <Link href="/compare" className="hover:underline">
+            Compare
+          </Link>
         </nav>
         <ThemeToggle />
       </div>

@@ -31,3 +31,8 @@ Terms used by the Control Evidence Workbench and the rest of this portfolio.
 - **Tamper-evident**: an edit can be detected. Without a valid signature, an attacker who rewrites everything can recompute the hashes.
 - **Control Evidence Workbench**: the first portfolio piece in this repo.
 - **Evidence Bundle Verifier**: the second portfolio piece. It checks an exported bundle and shows any integrity issue with its JSON path.
+- **Evidence bundle comparison**: a structured diff between a baseline bundle and a current bundle by stable identifiers.
+- **Baseline bundle**: the earlier verified bundle used as the reference point for drift.
+- **Current bundle**: the later verified bundle under review for changes since the baseline.
+- **Drift report**: the human-readable record of control, evidence, review, exception, and signature changes between two bundles.
+- **Compatibility warning**: a comparison warning that the target, pack, version, or timestamp order makes the drift less meaningful.

@@ -88,3 +88,19 @@ test('mapping validator reports a broken crosswalk and recovers', async ({ page 
   await expect(page.getByText('Valid', { exact: true })).toBeVisible();
   await expect(page.getByText('PARTIAL_COVERAGE', { exact: true })).toBeVisible();
 });
+
+test('bundle comparator reports drift and shows an unchanged comparison', async ({ page }) => {
+  await page.goto('/compare');
+  await expect(page.getByRole('heading', { name: 'Evidence Bundle Comparator' })).toBeVisible();
+  await expect(page.getByText('Changed', { exact: true })).toBeVisible();
+  await expect(page.getByText('50% to 75%', { exact: true })).toBeVisible();
+  await expect(page.getByText('fail to exception', { exact: true })).toBeVisible();
+  await expect(page.getByText('demo-exception-os-patch', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Show unchanged' }).click();
+  await expect(page.getByText('Unchanged', { exact: true })).toBeVisible();
+  await expect(page.getByText('0 percentage points', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Load drift sample' }).click();
+  await expect(page.getByText('Changed', { exact: true })).toBeVisible();
+});

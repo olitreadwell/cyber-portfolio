@@ -28,6 +28,7 @@ test('sitemap lists the public pages', async ({ request }) => {
   expect(body).toContain('/workbench');
   expect(body).toContain('/verifier');
   expect(body).toContain('/mappings');
+  expect(body).toContain('/compare');
   expect(body).not.toContain('/login');
 });
 
