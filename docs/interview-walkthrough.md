@@ -4,9 +4,9 @@ Reusable walkthrough for security engineering, GRC, and application security rol
 
 ## 60-second summary
 
-This repo turns security controls into checks, hashed evidence, human reviews, time-boxed exceptions, and derived audit reports. Exported bundles carry SHA-256 manifests. An optional Ed25519 signature binds a bundle to a key in the reviewer's trust store.
+This repo turns security controls into checks, hashed evidence, human reviews, time-boxed exceptions, and derived audit reports. Exported bundles carry SHA-256 manifests. An optional Ed25519 signature binds a bundle to a key in the reviewer's trust store. A mapping validator checks a crosswalk from the Essential Eight to three target frameworks.
 
-The workbench answers which controls have accepted evidence, which gaps are open, and who owns each exception. The verifier answers whether a bundle still matches its ledger and report, and whether a trusted key signed it.
+The workbench answers which controls have accepted evidence, which gaps are open, and who owns each exception. The verifier answers whether a bundle still matches its ledger and report, and whether a trusted key signed it. The mapping validator answers which target references resolve and where crosswalk coverage is incomplete.
 
 ## Five-minute demo
 
@@ -24,6 +24,13 @@ pnpm run verify:bundle evidence-bundle.json --demo-trust --require-signature
 
 The command exits `0` with `Authenticity: SIGNED`. Remove `--demo-trust` to show the same bundle fail with `SIGNATURE_KEY_UNTRUSTED`, because the key is not trusted until the reviewer supplies a trust store.
 
+## Mapping validator demo (60 seconds)
+
+1. Open `http://localhost:3000/mappings` and confirm the crosswalk is `Valid` with 24 mappings across 3 frameworks.
+2. Point at the SOC 2 coverage row. It shows `Partial` because one mapping is partial, and the issue list shows `PARTIAL_COVERAGE`.
+3. Click **Simulate broken mapping**. The target id `A.99.99` produces `UNKNOWN_TARGET_CONTROL` and `MISSING_CONTROL_COVERAGE`, and ISO coverage falls to 7/8.
+4. Click **Load clean sample** to recover.
+
 ## Architecture in one minute
 
 - `src/lib/workbench/evidence-ledger.ts`: append-only records with content hashes and one-time human review.
@@ -31,6 +38,8 @@ The command exits `0` with `Authenticity: SIGNED`. Remove `--demo-trust` to show
 - `src/lib/workbench/evidence-bundle.ts`: wraps the payload and a canonical SHA-256 manifest.
 - `src/lib/workbench/bundle-signature.ts`: signs and verifies Ed25519 signatures over canonical JSON, including key validity and revocation checks.
 - `src/lib/workbench/evidence-bundle-verifier.ts`: verifies untrusted bundle input and returns issue codes with JSON paths.
+- `src/lib/workbench/control-mapping.ts`: resolves crosswalk references, rejects duplicates, and derives coverage by target framework.
+- `src/lib/workbench/mapping-catalog.ts`: versioned target frameworks and controls plus the demo Essential Eight crosswalk.
 
 ## Design decisions to explain
 
@@ -40,6 +49,7 @@ The command exits `0` with `Authenticity: SIGNED`. Remove `--demo-trust` to show
 - Hashes detect edits. A signature proves that a key in the verifier's trust store signed the bundle. Trust never comes from the bundle itself.
 - Keys rotate by `keyId`. Validity is checked at signing time, and revocation is checked at verification time, so old bundles stay verifiable after a rotation.
 - Private keys never enter the repository, browser, or bundle. The demo public key has no matching private key in the repo.
+- A crosswalk resolves every target id through a catalog. Broken references make it invalid, while partial mappings stay visible as warnings.
 
 ## Questions interviewers ask
 
@@ -67,9 +77,13 @@ Verification is linear in evidence records. At 100x, a Merkle tree and streaming
 
 A signature does not prove the control checks are correct or complete. The repo makes no certification claim, has no certificate authority, and has no transparency log.
 
+**Why validate a crosswalk instead of trusting a spreadsheet?**
+
+A spreadsheet cannot tell a stale target control id from a current one. The catalog lookup catches unknown references, duplicate rows, and missing coverage before a reviewer relies on the mapping.
+
 ## Reuse in other interviews
 
 - For application security roles, focus on untrusted input, trust boundaries, and the signed bundle flow.
-- For GRC roles, focus on Essential Eight controls, exception ownership, evidence expectations, and report derivation.
+- For GRC roles, focus on Essential Eight controls, exception ownership, crosswalk validation, and report derivation.
 - For platform roles, focus on the append-only ledger, deterministic hashing, and parity between the browser verifier and the CLI.
 - For general developer roles, focus on pure domain modules, typed boundaries, tests, and the design record in `docs/design/`.

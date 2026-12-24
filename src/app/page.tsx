@@ -36,6 +36,12 @@ export default function HomePage() {
           </Link>
           <Link
             className="rounded border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
+            href="/mappings"
+          >
+            Validate mappings
+          </Link>
+          <Link
+            className="rounded border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
             href="/help"
           >
             Site help
@@ -76,6 +82,21 @@ export default function HomePage() {
               href="/verifier"
             >
               Open Evidence Bundle Verifier
+            </Link>
+          </article>
+          <article className="rounded border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
+            <p className="text-sm font-medium text-neutral-600 dark:text-neutral-400">03</p>
+            <h3 className="mt-1 text-xl font-semibold">Control Mapping Validator</h3>
+            <p className="mt-2 text-neutral-700 dark:text-neutral-300">
+              Check a crosswalk from the Essential Eight to ISO/IEC 27001:2022, NIST CSF 2.0, and
+              SOC 2. Broken target ids, duplicate mappings, and missing coverage become explicit
+              issues, while partial mappings stay visible as warnings.
+            </p>
+            <Link
+              className="mt-4 inline-block text-blue-700 underline dark:text-blue-400"
+              href="/mappings"
+            >
+              Open Control Mapping Validator
             </Link>
           </article>
         </div>

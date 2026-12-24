@@ -15,6 +15,10 @@ describe('HomePage', () => {
       'href',
       '/verifier'
     );
+    expect(screen.getByRole('link', { name: 'Validate mappings' })).toHaveAttribute(
+      'href',
+      '/mappings'
+    );
   });
 
   it('has no axe violations', async () => {

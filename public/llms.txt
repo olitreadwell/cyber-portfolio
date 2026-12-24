@@ -9,6 +9,7 @@
 - [Feedback](/feedback)
 - [Help](/help)
 - [Login](/login)
+- [Mappings](/mappings)
 - [Verifier](/verifier)
 - [Workbench](/workbench)
 

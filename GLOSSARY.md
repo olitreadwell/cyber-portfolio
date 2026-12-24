@@ -4,6 +4,11 @@ Terms used by the Control Evidence Workbench and the rest of this portfolio.
 
 - **Control**: a requirement that describes a security outcome.
 - **Control pack**: a versioned set of controls for a framework or standard.
+- **Crosswalk**: a set of mappings from source controls to controls in other frameworks.
+- **Mapping**: one link from a source control to a target control with a coverage level and rationale.
+- **Mapping catalog**: versioned target frameworks and target controls that a crosswalk must resolve against.
+- **Mapping coverage**: the share of source controls with a valid mapping to a target framework.
+- **Partial mapping**: a real link that covers only part of the source control outcome. It is a warning, not broken references.
 - **Check**: an automated or manual procedure that produces evidence for a control.
 - **Check run**: one execution of a check against a target.
 - **Target**: the system or snapshot being assessed.

@@ -71,3 +71,20 @@ test('verifier detects a tampered bundle and recovers with the clean sample', as
   await expect(page.getByText('Signed', { exact: true })).toBeVisible();
   await expect(page.getByText('No issues found.', { exact: true })).toBeVisible();
 });
+
+test('mapping validator reports a broken crosswalk and recovers', async ({ page }) => {
+  await page.goto('/mappings');
+  await expect(page.getByRole('heading', { name: 'Control Mapping Validator' })).toBeVisible();
+  await expect(page.getByText('Valid', { exact: true })).toBeVisible();
+  await expect(page.getByText('PARTIAL_COVERAGE', { exact: true })).toBeVisible();
+  await expect(page.getByText('ISO/IEC 27001:2022 Annex A', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Simulate broken mapping' }).click();
+  await expect(page.getByText('Invalid', { exact: true })).toBeVisible();
+  await expect(page.getByText('UNKNOWN_TARGET_CONTROL', { exact: true })).toBeVisible();
+  await expect(page.getByText('MISSING_CONTROL_COVERAGE', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Load clean sample' }).click();
+  await expect(page.getByText('Valid', { exact: true })).toBeVisible();
+  await expect(page.getByText('PARTIAL_COVERAGE', { exact: true })).toBeVisible();
+});

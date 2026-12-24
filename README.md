@@ -1,8 +1,8 @@
 # Cyber Portfolio
 
-Reusable cyber security portfolio pieces. The first piece is the **Control Evidence Workbench**, a TypeScript and Next.js app that turns security controls into automated checks, hashed evidence, human reviews, time-boxed exceptions, and an audit report. The second piece is the **Evidence Bundle Verifier**, which checks that an exported bundle still matches its evidence, reviews, exceptions, and report.
+Reusable cyber security portfolio pieces. The **Control Evidence Workbench** turns security controls into automated checks, hashed evidence, human reviews, time-boxed exceptions, and an audit report. The **Evidence Bundle Verifier** checks bundle integrity and optional Ed25519 signatures. The **Control Mapping Validator** checks a crosswalk from the Essential Eight to ISO/IEC 27001:2022, NIST CSF 2.0, and SOC 2.
 
-Both demos run against a bundled sample target. They never test a real system.
+All demos run against bundled sample data. They never test a real system.
 
 ![Control Evidence Workbench dashboard](docs/evidence/workbench.png)
 
@@ -12,6 +12,7 @@ Both demos run against a bundled sample target. They never test a real system.
 | --- | --- | --- |
 | Control Evidence Workbench | Control to check to evidence to review to report. TypeScript domain logic, Next.js UI, tests, and audit trail. | Working demo |
 | Evidence Bundle Verifier | Offline integrity and optional Ed25519 authenticity checks for exported bundles. Browser page and CLI. | Working demo |
+| Control Mapping Validator | Cross-framework crosswalk validation with catalog lookups, coverage by framework, and partial-mapping warnings. | Working demo |
 
 ## Quick start
 
@@ -23,6 +24,8 @@ pnpm run dev
 Open `http://localhost:3000/workbench`.
 
 Open `http://localhost:3000/verifier` for the bundle verifier.
+
+Open `http://localhost:3000/mappings` for the control mapping validator.
 
 ## Demo flow
 
@@ -51,6 +54,15 @@ pnpm run verify:bundle evidence-bundle.json --demo-trust --require-signature
 The command exits `0` for a valid bundle, `1` for an invalid bundle, and `2` when the file cannot be read. Add `--json` for machine-readable output.
 Pass `--trust-store trust-store.json` for a real trust store. Omitting both trust flags leaves a signed bundle untrusted, because the verifier has no key to check.
 
+## Mapping flow
+
+![Control Mapping Validator dashboard](docs/evidence/mappings.png)
+
+1. Open `/mappings` and confirm the demo crosswalk is `Valid` with 24 mappings across 3 target frameworks.
+2. Point at the per-framework coverage. ISO and NIST are complete. SOC 2 shows `Partial` because one mapping is partial, which appears as a `PARTIAL_COVERAGE` warning.
+3. Click **Simulate broken mapping**. The target id `A.99.99` triggers `UNKNOWN_TARGET_CONTROL` and `MISSING_CONTROL_COVERAGE`, and ISO coverage drops to 7/8.
+4. Click **Load clean sample** to recover.
+
 ## Commands
 
 | Command | Purpose |
@@ -78,11 +90,15 @@ Pass `--trust-store trust-store.json` for a real trust store. Omitting both trus
 - `src/lib/workbench/bundle-signature.ts`: builds the canonical signing payload and verifies Ed25519 signatures against a trust store.
 - `src/lib/workbench/demo-signed-bundle.ts`: fixed signed demo bundle and demo trust store. The private key is not in the repo.
 - `src/lib/workbench/evidence-bundle-verifier.ts`: validates shape, hashes, review fields, exceptions, report derivation, and duplicate ids.
+- `src/lib/workbench/control-mapping.ts`: validates crosswalk references, duplicates, per-framework coverage, and partial warnings.
+- `src/lib/workbench/mapping-catalog.ts`: versioned framework and target control catalog plus the demo Essential Eight crosswalk.
 - `src/lib/workbench/bundle-cli.ts`: file-based CLI output and exit codes.
 - `src/components/workbench/workbench-dashboard.tsx`: interactive demo UI.
 - `src/app/workbench/page.tsx`: public route that loads the sample session.
 - `src/components/verifier/evidence-verifier.tsx`: interactive verifier UI.
 - `src/app/verifier/page.tsx`: public verifier route.
+- `src/components/mappings/control-mapping-validator.tsx`: interactive mapping validator UI.
+- `src/app/mappings/page.tsx`: public mapping validator route.
 - `scripts/verify-evidence-bundle.ts`: CLI entry point.
 
 ## Design and decisions
@@ -90,15 +106,18 @@ Pass `--trust-store trust-store.json` for a real trust store. Omitting both trus
 - [Design brief](docs/design/0001-control-evidence-workbench.md)
 - [Verifier design brief](docs/design/0002-evidence-bundle-verifier.md)
 - [Signed bundles design brief](docs/design/0003-signed-evidence-bundles.md)
+- [Mapping validator design brief](docs/design/0004-control-mapping-validator.md)
 - [Interview walkthrough](docs/interview-walkthrough.md)
 - [Glossary](GLOSSARY.md)
 - [ADR 0001: immutable evidence ledger](docs/adr/0001-immutable-evidence-ledger.md)
 - [ADR 0002: bundled sample target](docs/adr/0002-bundled-sample-target.md)
 - [ADR 0003: tamper-evident bundle manifests](docs/adr/0003-tamper-evident-bundle-manifests.md)
 - [ADR 0004: verify signatures against a trust store](docs/adr/0004-verify-bundle-signatures-against-a-trust-store.md)
+- [ADR 0005: validate crosswalks against a versioned catalog](docs/adr/0005-validate-crosswalks-with-a-catalog.md)
 - [Learning note](docs/learning/0001-control-evidence.md)
 - [Verifier learning note](docs/learning/0002-tamper-evident-bundles.md)
 - [Signed bundles learning note](docs/learning/0003-signed-evidence-bundles.md)
+- [Mapping validator learning note](docs/learning/0004-control-mapping-validator.md)
 
 ## Safety rules
 
@@ -111,6 +130,7 @@ Pass `--trust-store trust-store.json` for a real trust store. Omitting both trus
 - A public key must come from a separate trust store. The verifier never trusts a key embedded in the bundle.
 - Demo signing keys exist only for the sample bundle. Their private keys were discarded and must not be reused.
 - Input bundles are untrusted. The verifier checks sizes, types, and paths without executing bundle content.
+- Crosswalk mappings are illustrative. A control owner must review every rationale before relying on a mapping for an audit.
 
 ## Quality gates
 

@@ -26,6 +26,9 @@ export function SiteHeader() {
           <Link href="/verifier" className="hover:underline">
             Verifier
           </Link>
+          <Link href="/mappings" className="hover:underline">
+            Mappings
+          </Link>
         </nav>
         <ThemeToggle />
       </div>

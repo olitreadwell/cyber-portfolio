@@ -21,6 +21,7 @@ describe('SiteHeader', () => {
     );
     expect(screen.getByRole('link', { name: 'Workbench' })).toHaveAttribute('href', '/workbench');
     expect(screen.getByRole('link', { name: 'Verifier' })).toHaveAttribute('href', '/verifier');
+    expect(screen.getByRole('link', { name: 'Mappings' })).toHaveAttribute('href', '/mappings');
     expect(screen.getByRole('group', { name: 'Theme' })).toBeInTheDocument();
   });
 
