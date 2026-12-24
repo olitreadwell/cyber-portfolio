@@ -1,6 +1,9 @@
+import { ed25519 } from '@noble/curves/ed25519.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import { describe, expect, it } from 'vitest';
+import { signEvidenceBundle } from '@/lib/workbench/bundle-signature';
 import { hashCanonicalJson } from '@/lib/workbench/canonical-hash';
-import { buildEvidenceBundle } from '@/lib/workbench/evidence-bundle';
+import { buildEvidenceBundle, hashBundlePayload } from '@/lib/workbench/evidence-bundle';
 import {
   MAX_BUNDLE_BYTES,
   verifyEvidenceBundle,
@@ -8,7 +11,7 @@ import {
 } from '@/lib/workbench/evidence-bundle-verifier';
 import { createEvidenceException } from '@/lib/workbench/exception-register';
 import { createSampleSession } from '@/lib/workbench/sample-session';
-import type { EvidenceBundle } from '@/lib/workbench/types';
+import type { EvidenceBundle, TrustedSigningKey } from '@/lib/workbench/types';
 
 const TIMESTAMP = '2026-12-23T00:00:00.000Z';
 
@@ -33,6 +36,41 @@ function sampleBundle(): EvidenceBundle {
 
 function issueCodes(result: ReturnType<typeof verifyEvidenceBundle>): string[] {
   return result.issues.map((issue) => issue.code);
+}
+
+function signedSample(): { bundle: EvidenceBundle; trustStore: TrustedSigningKey[] } {
+  const bundle = sampleBundle();
+  const { secretKey, publicKey } = ed25519.keygen();
+  bundle.signature = signEvidenceBundle({
+    bundle,
+    keyId: 'demo-key-2026',
+    signedAt: '2026-12-24T01:00:00.000Z',
+    privateKeyHex: bytesToHex(secretKey),
+  });
+  return {
+    bundle,
+    trustStore: [
+      {
+        keyId: 'demo-key-2026',
+        algorithm: 'ed25519',
+        publicKey: bytesToHex(publicKey),
+        owner: 'Demo auditor',
+        validFrom: '2026-12-01T00:00:00.000Z',
+        validTo: '2027-03-01T00:00:00.000Z',
+        revokedAt: null,
+      },
+    ],
+  };
+}
+
+function refreshManifest(bundle: EvidenceBundle): void {
+  bundle.manifest.recordDigests = bundle.ledger.map((record) => ({
+    id: record.id,
+    digest: hashCanonicalJson(record),
+  }));
+  bundle.manifest.exceptionsDigest = hashCanonicalJson(bundle.exceptions);
+  bundle.manifest.reportDigest = hashCanonicalJson(bundle.report);
+  bundle.manifest.bundleDigest = hashBundlePayload(bundle);
 }
 
 describe('evidence bundle builder', () => {
@@ -153,6 +191,20 @@ describe('evidence bundle verifier', () => {
     expect(issueCodes(result)).toContain('UNKNOWN_CONTROL_REFERENCE');
   });
 
+  it('detects invalid target shape and an exception for an unknown control', () => {
+    const badTarget = sampleBundle();
+    (badTarget as unknown as { target: unknown }).target = { id: 'sample-saas-snapshot' };
+    const badException = sampleBundle();
+    badException.exceptions[0]!.controlId = 'control-that-does-not-exist';
+
+    const targetResult = verifyEvidenceBundle(badTarget);
+    const exceptionResult = verifyEvidenceBundle(badException);
+
+    expect(issueCodes(targetResult)).toContain('INVALID_BUNDLE_SHAPE');
+    expect(targetResult.issues.some((issue) => issue.path === '$.target')).toBe(true);
+    expect(issueCodes(exceptionResult)).toContain('UNKNOWN_CONTROL_REFERENCE');
+  });
+
   it('detects evidence for a different target than the bundle target', () => {
     const bundle = sampleBundle();
     bundle.ledger[0]!.targetId = 'other-target';
@@ -169,6 +221,14 @@ describe('evidence bundle verifier', () => {
 
     expect(issueCodes(verifyEvidenceBundle(bundle))).toContain('UNSUPPORTED_SCHEMA_VERSION');
     expect(verifyEvidenceBundleJson('{not json').issues[0]?.code).toBe('INVALID_JSON');
+  });
+
+  it('rejects non-string JSON input without throwing', () => {
+    const result = verifyEvidenceBundleJson(null as unknown as string);
+
+    expect(result.status).toBe('invalid');
+    expect(result.authenticity).toBe('unsigned');
+    expect(result.issues[0]?.code).toBe('INVALID_BUNDLE_SHAPE');
   });
 
   it('returns invalid for malformed dates instead of throwing', () => {
@@ -195,6 +255,73 @@ describe('evidence bundle verifier', () => {
     const result = verifyEvidenceBundleJson(JSON.stringify(sampleBundle()));
 
     expect(result.status).toBe('valid');
+    expect(result.authenticity).toBe('unsigned');
     expect(result.issues).toEqual([]);
+  });
+
+  it('reports an unsigned bundle as integrity valid and authenticity unsigned', () => {
+    const result = verifyEvidenceBundle(sampleBundle(), { requireSignature: false });
+
+    expect(result.status).toBe('valid');
+    expect(result.authenticity).toBe('unsigned');
+    expect(result.checks.find((check) => check.id === 'signature')?.passed).toBe(true);
+  });
+
+  it('accepts a signed bundle with a trusted key', () => {
+    const { bundle, trustStore } = signedSample();
+    const result = verifyEvidenceBundle(bundle, {
+      trustStore,
+      now: '2026-12-24T02:00:00.000Z',
+    });
+
+    expect(result.status).toBe('valid');
+    expect(result.authenticity).toBe('signed');
+    expect(result.issues).toEqual([]);
+    expect(result.checks.find((check) => check.id === 'signature')?.detail).toContain(
+      'Demo auditor'
+    );
+  });
+
+  it('rejects a tampered signed bundle even when the manifest is recomputed', () => {
+    const { bundle, trustStore } = signedSample();
+    bundle.ledger[0]!.summary = 'Written by someone else';
+    refreshManifest(bundle);
+
+    const result = verifyEvidenceBundle(bundle, {
+      trustStore,
+      now: '2026-12-24T02:00:00.000Z',
+    });
+
+    expect(result.status).toBe('invalid');
+    expect(result.authenticity).toBe('invalid');
+    expect(issueCodes(result)).toContain('SIGNATURE_INVALID');
+  });
+
+  it('requires a signature when the caller asks for one', () => {
+    const result = verifyEvidenceBundle(sampleBundle(), { requireSignature: true });
+
+    expect(result.status).toBe('invalid');
+    expect(result.authenticity).toBe('unsigned');
+    expect(issueCodes(result)).toContain('SIGNATURE_MISSING');
+  });
+
+  it('rejects a signature when no trust store is supplied', () => {
+    const { bundle } = signedSample();
+    const result = verifyEvidenceBundle(bundle);
+
+    expect(result.status).toBe('invalid');
+    expect(result.authenticity).toBe('untrusted');
+    expect(issueCodes(result)).toContain('SIGNATURE_KEY_UNTRUSTED');
+  });
+
+  it('passes verification options through JSON text input', () => {
+    const { bundle, trustStore } = signedSample();
+    const result = verifyEvidenceBundleJson(JSON.stringify(bundle), {
+      trustStore,
+      now: '2026-12-24T02:00:00.000Z',
+    });
+
+    expect(result.status).toBe('valid');
+    expect(result.authenticity).toBe('signed');
   });
 });

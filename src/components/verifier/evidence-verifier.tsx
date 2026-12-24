@@ -9,7 +9,13 @@ import {
   verifyEvidenceBundle,
   verifyEvidenceBundleJson,
 } from '@/lib/workbench/evidence-bundle-verifier';
-import type { EvidenceBundle, VerificationIssue, VerificationResult } from '@/lib/workbench/types';
+import type {
+  EvidenceBundle,
+  SignatureAuthenticity,
+  TrustedSigningKey,
+  VerificationIssue,
+  VerificationResult,
+} from '@/lib/workbench/types';
 
 const STATUS_STYLES = {
   valid: 'bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200',
@@ -20,6 +26,20 @@ const ISSUE_STYLES: Record<VerificationIssue['severity'], string> = {
   critical: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
   high: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
   medium: 'bg-neutral-200 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200',
+};
+
+const AUTHENTICITY_STYLES: Record<SignatureAuthenticity, string> = {
+  signed: 'bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200',
+  unsigned: 'bg-neutral-200 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200',
+  untrusted: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+  invalid: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
+};
+
+const AUTHENTICITY_LABELS: Record<SignatureAuthenticity, string> = {
+  signed: 'Signed',
+  unsigned: 'Unsigned',
+  untrusted: 'Untrusted key',
+  invalid: 'Invalid signature',
 };
 
 function tamperLatestEvidence(bundle: EvidenceBundle): EvidenceBundle {
@@ -34,25 +54,33 @@ function tamperLatestEvidence(bundle: EvidenceBundle): EvidenceBundle {
 /**
  * Interactive verifier for exported evidence bundles.
  *
- * @param props - Clean sample bundle
+ * @param props - Clean sample bundle and trust store
  * @returns The verifier dashboard
  */
-export function EvidenceVerifier({ sampleBundle }: { sampleBundle: EvidenceBundle }) {
+export function EvidenceVerifier({
+  sampleBundle,
+  trustStore,
+}: {
+  sampleBundle: EvidenceBundle;
+  trustStore: TrustedSigningKey[];
+}) {
   const sampleJson = useMemo(() => JSON.stringify(sampleBundle, null, 2), [sampleBundle]);
   const [text, setText] = useState(sampleJson);
   const [result, setResult] = useState<VerificationResult>(() =>
-    verifyEvidenceBundle(sampleBundle)
+    verifyEvidenceBundle(sampleBundle, { trustStore })
   );
   const [message, setMessage] = useState('Clean sample bundle loaded and verified.');
   const formId = useId();
 
   function verifyText(nextText: string) {
     setText(nextText);
-    const nextResult = verifyEvidenceBundleJson(nextText);
+    const nextResult = verifyEvidenceBundleJson(nextText, { trustStore });
     setResult(nextResult);
     setMessage(
       nextResult.status === 'valid'
-        ? 'Bundle passed every integrity check.'
+        ? nextResult.authenticity === 'signed'
+          ? 'Bundle passed every integrity check and is signed by a trusted key.'
+          : 'Bundle passed every integrity check. No signature supplied.'
         : `Verification found ${nextResult.summary.issues} issue${nextResult.summary.issues === 1 ? '' : 's'}.`
     );
   }
@@ -130,7 +158,7 @@ export function EvidenceVerifier({ sampleBundle }: { sampleBundle: EvidenceBundl
             Bundle <code className="text-xs">{result.bundleId}</code>
           </p>
         ) : null}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div className="rounded border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
             <p className="text-sm text-neutral-600 dark:text-neutral-400">Status</p>
             <p className="mt-1">
@@ -138,6 +166,16 @@ export function EvidenceVerifier({ sampleBundle }: { sampleBundle: EvidenceBundl
                 className={`inline-flex rounded px-2 py-0.5 text-sm font-medium ${STATUS_STYLES[result.status]}`}
               >
                 {result.status === 'valid' ? 'Valid' : 'Invalid'}
+              </span>
+            </p>
+          </div>
+          <div className="rounded border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">Authenticity</p>
+            <p className="mt-1">
+              <span
+                className={`inline-flex rounded px-2 py-0.5 text-sm font-medium ${AUTHENTICITY_STYLES[result.authenticity]}`}
+              >
+                {AUTHENTICITY_LABELS[result.authenticity]}
               </span>
             </p>
           </div>
@@ -252,8 +290,11 @@ export function EvidenceVerifier({ sampleBundle }: { sampleBundle: EvidenceBundl
           Trust boundary
         </h2>
         <p className="mt-2 text-sm text-neutral-800 dark:text-neutral-200">
-          This verifier detects edits and drift. It is tamper-evident, not tamper-proof. Without a
-          signature, someone who can rewrite the whole bundle can also recompute the manifest.
+          This verifier detects edits and drift. Integrity is separate from authenticity. A valid
+          signature only proves that a key in the supplied trust store signed this bundle. An
+          unsigned bundle stays tamper-evident, and someone who rewrites it can recompute the
+          manifest. The demo trust store contains a demo key whose private key was discarded and is
+          not in this repository.
         </p>
       </section>
     </main>

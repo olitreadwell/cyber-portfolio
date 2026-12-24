@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { EvidenceVerifier } from '@/components/verifier/evidence-verifier';
-import { buildEvidenceBundle } from '@/lib/workbench/evidence-bundle';
-import { createSampleSession } from '@/lib/workbench/sample-session';
+import { DEMO_TRUST_STORE, buildDemoSignedBundle } from '@/lib/workbench/demo-signed-bundle';
 
 export const metadata: Metadata = {
   title: 'Evidence Bundle Verifier',
@@ -15,8 +14,6 @@ export const metadata: Metadata = {
  * @returns The verifier page
  */
 export default function VerifierPage() {
-  const timestamp = new Date().toISOString();
-  const session = createSampleSession(timestamp);
-  const sampleBundle = buildEvidenceBundle({ session, generatedAt: timestamp });
-  return <EvidenceVerifier sampleBundle={sampleBundle} />;
+  const sampleBundle = buildDemoSignedBundle();
+  return <EvidenceVerifier sampleBundle={sampleBundle} trustStore={DEMO_TRUST_STORE} />;
 }

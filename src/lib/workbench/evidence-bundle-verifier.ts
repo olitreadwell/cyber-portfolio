@@ -1,4 +1,5 @@
 import { hashCanonicalJson } from '@/lib/workbench/canonical-hash';
+import { verifyBundleSignature } from '@/lib/workbench/bundle-signature';
 import { hashBundlePayload } from '@/lib/workbench/evidence-bundle';
 import { hashEvidencePayload } from '@/lib/workbench/evidence-ledger';
 import { buildAuditReport } from '@/lib/workbench/report-builder';
@@ -6,6 +7,8 @@ import type {
   EvidenceBundle,
   EvidencePayload,
   EvidenceRecord,
+  SignatureAuthenticity,
+  TrustedSigningKey,
   VerificationCheck,
   VerificationIssue,
   VerificationIssueCode,
@@ -15,6 +18,16 @@ import type {
 
 /** Largest JSON text the verifier accepts. */
 export const MAX_BUNDLE_BYTES = 2 * 1024 * 1024;
+
+/** Options for signature-aware bundle verification. */
+export interface VerifyEvidenceBundleOptions {
+  /** Public keys the verifier accepts for bundle signatures. */
+  trustStore?: TrustedSigningKey[];
+  /** Reject bundles that do not carry a signature. */
+  requireSignature?: boolean;
+  /** ISO timestamp used for revocation checks. Defaults to the current time. */
+  now?: string;
+}
 
 const CHECK_DEFINITIONS: Array<{
   id: string;
@@ -59,6 +72,20 @@ const CHECK_DEFINITIONS: Array<{
     label: 'Unique identifiers',
     codes: ['DUPLICATE_EVIDENCE_ID', 'DUPLICATE_CHECK_RUN_ID', 'DUPLICATE_EXCEPTION_ID'],
   },
+  {
+    id: 'signature',
+    label: 'Bundle signature',
+    codes: [
+      'SIGNATURE_MISSING',
+      'INVALID_SIGNATURE',
+      'SIGNATURE_INVALID',
+      'SIGNATURE_KEY_UNTRUSTED',
+      'SIGNATURE_KEY_REVOKED',
+      'SIGNATURE_KEY_EXPIRED',
+      'SIGNATURE_KEY_NOT_YET_VALID',
+      'INVALID_TRUST_STORE',
+    ],
+  },
 ];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -87,11 +114,13 @@ function makeResult(
   bundleId: string | null,
   summary: { evidenceRecords: number; exceptions: number; controls: number },
   checks: VerificationCheck[],
-  issues: VerificationIssue[]
+  issues: VerificationIssue[],
+  authenticity: SignatureAuthenticity
 ): VerificationResult {
   return {
     status: issues.length === 0 ? 'valid' : 'invalid',
     bundleId,
+    authenticity,
     summary: {
       ...summary,
       issues: issues.length,
@@ -102,14 +131,16 @@ function makeResult(
   };
 }
 
-function buildChecks(issues: VerificationIssue[]): VerificationCheck[] {
+function buildChecks(issues: VerificationIssue[], signatureDetail?: string): VerificationCheck[] {
   return CHECK_DEFINITIONS.map((definition) => {
     const count = issues.filter((issue) => definition.codes.includes(issue.code)).length;
+    const passedDetail =
+      definition.id === 'signature' && signatureDetail ? signatureDetail : 'Passed.';
     return {
       id: definition.id,
       label: definition.label,
       passed: count === 0,
-      detail: count === 0 ? 'Passed.' : `${count} issue${count === 1 ? '' : 's'} found.`,
+      detail: count === 0 ? passedDetail : `${count} issue${count === 1 ? '' : 's'} found.`,
     };
   });
 }
@@ -208,14 +239,20 @@ function isValidTargetShape(value: unknown): boolean {
 function invalidResult(
   bundleId: string | null,
   issue: VerificationIssue,
-  counts = { evidenceRecords: 0, exceptions: 0, controls: 0 }
+  counts = { evidenceRecords: 0, exceptions: 0, controls: 0 },
+  authenticity: SignatureAuthenticity = 'unsigned'
 ): VerificationResult {
   return makeResult(
     bundleId,
     counts,
     [{ id: 'shape', label: 'Bundle shape', passed: false, detail: issue.message }],
-    [issue]
+    [issue],
+    authenticity
   );
+}
+
+function hasSignatureValue(input: unknown): boolean {
+  return isPlainObject(input) && input.signature !== undefined && input.signature !== null;
 }
 
 /**
@@ -224,24 +261,40 @@ function invalidResult(
  * @param input - Parsed bundle candidate
  * @returns Structured verification result
  */
-export function verifyEvidenceBundle(input: unknown): VerificationResult {
+export function verifyEvidenceBundle(
+  input: unknown,
+  options: VerifyEvidenceBundleOptions = {}
+): VerificationResult {
+  const earlyAuthenticity: SignatureAuthenticity = hasSignatureValue(input)
+    ? 'invalid'
+    : 'unsigned';
   if (!isPlainObject(input)) {
-    return invalidResult(null, {
-      code: 'INVALID_BUNDLE_SHAPE',
-      severity: 'critical',
-      path: '$',
-      message: 'Bundle must be a JSON object.',
-    });
+    return invalidResult(
+      null,
+      {
+        code: 'INVALID_BUNDLE_SHAPE',
+        severity: 'critical',
+        path: '$',
+        message: 'Bundle must be a JSON object.',
+      },
+      undefined,
+      earlyAuthenticity
+    );
   }
 
   const bundleId = isString(input.bundleId) ? input.bundleId : null;
   if (input.schemaVersion !== 1) {
-    return invalidResult(bundleId, {
-      code: 'UNSUPPORTED_SCHEMA_VERSION',
-      severity: 'critical',
-      path: '$.schemaVersion',
-      message: 'Only evidence bundle schema version 1 is supported.',
-    });
+    return invalidResult(
+      bundleId,
+      {
+        code: 'UNSUPPORTED_SCHEMA_VERSION',
+        severity: 'critical',
+        path: '$.schemaVersion',
+        message: 'Only evidence bundle schema version 1 is supported.',
+      },
+      undefined,
+      earlyAuthenticity
+    );
   }
 
   const shapeIssues: VerificationIssue[] = [];
@@ -323,7 +376,8 @@ export function verifyEvidenceBundle(input: unknown): VerificationResult {
       bundleId,
       { evidenceRecords: 0, exceptions: 0, controls: 0 },
       buildChecks(shapeIssues),
-      shapeIssues
+      shapeIssues,
+      earlyAuthenticity
     );
   }
 
@@ -342,7 +396,8 @@ export function verifyEvidenceBundle(input: unknown): VerificationResult {
         controls: 0,
       },
       buildChecks([issue]),
-      [issue]
+      [issue],
+      earlyAuthenticity
     );
   }
 
@@ -566,6 +621,30 @@ export function verifyEvidenceBundle(input: unknown): VerificationResult {
     );
   }
 
+  let authenticity: SignatureAuthenticity = 'unsigned';
+  let signatureDetail = 'No signature supplied. Integrity checks only.';
+  if (bundle.signature !== undefined && bundle.signature !== null) {
+    const signatureResult = verifyBundleSignature({
+      bundle,
+      signature: bundle.signature,
+      trustStore: options.trustStore ?? [],
+      now: options.now,
+    });
+    authenticity = signatureResult.authenticity;
+    issues.push(...signatureResult.issues);
+    if (signatureResult.authenticity === 'signed' && signatureResult.signer) {
+      signatureDetail = `Signed by ${signatureResult.signer.owner} (${signatureResult.signer.keyId}).`;
+    }
+  } else if (options.requireSignature) {
+    addIssue(
+      issues,
+      'SIGNATURE_MISSING',
+      'high',
+      '$.signature',
+      'A trusted signature is required, but the bundle is unsigned.'
+    );
+  }
+
   return makeResult(
     bundle.bundleId,
     {
@@ -573,8 +652,9 @@ export function verifyEvidenceBundle(input: unknown): VerificationResult {
       exceptions: bundle.exceptions.length,
       controls: bundle.pack.controls.length,
     },
-    buildChecks(issues),
-    issues
+    buildChecks(issues, signatureDetail),
+    issues,
+    authenticity
   );
 }
 
@@ -584,7 +664,10 @@ export function verifyEvidenceBundle(input: unknown): VerificationResult {
  * @param text - Raw JSON text
  * @returns Structured verification result
  */
-export function verifyEvidenceBundleJson(text: string): VerificationResult {
+export function verifyEvidenceBundleJson(
+  text: string,
+  options: VerifyEvidenceBundleOptions = {}
+): VerificationResult {
   if (typeof text !== 'string') {
     return invalidResult(null, {
       code: 'INVALID_BUNDLE_SHAPE',
@@ -602,7 +685,7 @@ export function verifyEvidenceBundleJson(text: string): VerificationResult {
     });
   }
   try {
-    return verifyEvidenceBundle(JSON.parse(text) as unknown);
+    return verifyEvidenceBundle(JSON.parse(text) as unknown, options);
   } catch {
     return invalidResult(null, {
       code: 'INVALID_JSON',

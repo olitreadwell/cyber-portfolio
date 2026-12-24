@@ -31,10 +31,11 @@ editing anything.
 
 ## What this is
 
-A reusable cyber security portfolio. The first piece is the Control Evidence
-Workbench in `src/lib/workbench/` and `src/components/workbench/`. It turns
-controls into checks, hashed evidence, human reviews, exceptions, and audit
-reports. The demo uses a bundled sample target and never tests real systems.
+A reusable cyber security portfolio. The workbench in `src/lib/workbench/` and
+`src/components/workbench/` turns controls into checks, hashed evidence, human
+reviews, exceptions, and audit reports. The verifier checks exported bundles
+and optional Ed25519 signatures against an explicit trust store. The demo uses
+a bundled sample target and never tests real systems.
 
 ## Rules
 

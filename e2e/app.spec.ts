@@ -57,14 +57,17 @@ test('verifier detects a tampered bundle and recovers with the clean sample', as
   await page.goto('/verifier');
   await expect(page.getByRole('heading', { name: 'Evidence Bundle Verifier' })).toBeVisible();
   await expect(page.getByText('Valid', { exact: true })).toBeVisible();
+  await expect(page.getByText('Signed', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Simulate tamper' }).click();
   await expect(page.getByText('Invalid', { exact: true })).toBeVisible();
   await expect(page.getByText('CONTENT_HASH_MISMATCH', { exact: true })).toBeVisible();
   await expect(page.getByText('RECORD_DIGEST_MISMATCH', { exact: true })).toBeVisible();
   await expect(page.getByText('REPORT_DERIVATION_MISMATCH', { exact: true })).toBeVisible();
+  await expect(page.getByText('SIGNATURE_INVALID', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Load clean sample' }).click();
   await expect(page.getByText('Valid', { exact: true })).toBeVisible();
+  await expect(page.getByText('Signed', { exact: true })).toBeVisible();
   await expect(page.getByText('No issues found.', { exact: true })).toBeVisible();
 });

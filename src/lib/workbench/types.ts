@@ -253,6 +253,36 @@ export interface EvidenceBundleManifest {
   bundleDigest: string;
 }
 
+/** Optional detached signature over an evidence bundle. */
+export interface EvidenceBundleSignature {
+  /** Signature algorithm. Only Ed25519 is supported. */
+  algorithm: 'ed25519';
+  /** Identifier of the signing key in the verifier's trust store. */
+  keyId: string;
+  /** ISO timestamp when the signature was produced. */
+  signedAt: string;
+  /** Lowercase hex Ed25519 signature over the canonical signing payload. */
+  signature: string;
+}
+
+/** Public key record accepted by the verifier. */
+export interface TrustedSigningKey {
+  /** Stable key identifier referenced by bundle signatures. */
+  keyId: string;
+  /** Signature algorithm this key verifies. */
+  algorithm: 'ed25519';
+  /** Lowercase hex Ed25519 public key (32 bytes). */
+  publicKey: string;
+  /** Team or person the reviewer trusts to hold the private key. */
+  owner: string;
+  /** ISO timestamp when the key became valid for signing. */
+  validFrom: string;
+  /** ISO timestamp when the key stops being valid for signing. */
+  validTo: string;
+  /** ISO timestamp when the key was revoked, or null while active. */
+  revokedAt?: string | null;
+}
+
 /** Versioned audit package produced by the workbench. */
 export interface EvidenceBundle {
   /** Schema version for the bundle shape. */
@@ -273,10 +303,15 @@ export interface EvidenceBundle {
   report: AuditReport;
   /** Integrity manifest for the bundle. */
   manifest: EvidenceBundleManifest;
+  /** Optional detached signature for authenticity checks. */
+  signature?: EvidenceBundleSignature;
 }
 
 /** Severity for one verification issue. */
 export type VerificationSeverity = 'critical' | 'high' | 'medium';
+
+/** Authenticity state derived from an optional bundle signature. */
+export type SignatureAuthenticity = 'signed' | 'unsigned' | 'untrusted' | 'invalid';
 
 /** Machine-readable verification issue code. */
 export type VerificationIssueCode =
@@ -299,7 +334,15 @@ export type VerificationIssueCode =
   | 'EXCEPTIONS_DIGEST_MISMATCH'
   | 'REPORT_DIGEST_MISMATCH'
   | 'REPORT_DERIVATION_MISMATCH'
-  | 'BUNDLE_DIGEST_MISMATCH';
+  | 'BUNDLE_DIGEST_MISMATCH'
+  | 'SIGNATURE_MISSING'
+  | 'INVALID_SIGNATURE'
+  | 'SIGNATURE_INVALID'
+  | 'SIGNATURE_KEY_UNTRUSTED'
+  | 'SIGNATURE_KEY_REVOKED'
+  | 'SIGNATURE_KEY_EXPIRED'
+  | 'SIGNATURE_KEY_NOT_YET_VALID'
+  | 'INVALID_TRUST_STORE';
 
 /** One problem found while verifying an evidence bundle. */
 export interface VerificationIssue {
@@ -345,6 +388,8 @@ export interface VerificationResult {
   status: 'valid' | 'invalid';
   /** Bundle identifier when one could be read. */
   bundleId: string | null;
+  /** Whether a trusted signature authenticated the bundle. */
+  authenticity: SignatureAuthenticity;
   /** Counts from the bundle and verification run. */
   summary: VerificationSummary;
   /** Per-check results in display order. */

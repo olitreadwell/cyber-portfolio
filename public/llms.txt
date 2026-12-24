@@ -34,6 +34,7 @@
 - docs/engineering.md
 - docs/faq.md
 - docs/getting-started.md
+- docs/interview-walkthrough.md
 - docs/llm-agent-optimization.md
 - docs/onboarding.md
 - docs/philosophy.md
