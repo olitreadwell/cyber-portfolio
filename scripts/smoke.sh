@@ -47,6 +47,7 @@ run_if_present src/app/workbench/page.tsx "workbench status" "200" "$(curl -s -o
 run_if_present src/app/verifier/page.tsx "verifier status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/verifier")"
 run_if_present src/app/mappings/page.tsx "mappings status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/mappings")"
 run_if_present src/app/compare/page.tsx "compare status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/compare")"
+run_if_present src/app/threat-model/page.tsx "threat model status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/threat-model")"
 check "homepage status" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/")"
 
 echo "smoke: all green"

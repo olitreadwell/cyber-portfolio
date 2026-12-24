@@ -36,3 +36,9 @@ Terms used by the Control Evidence Workbench and the rest of this portfolio.
 - **Current bundle**: the later verified bundle under review for changes since the baseline.
 - **Drift report**: the human-readable record of control, evidence, review, exception, and signature changes between two bundles.
 - **Compatibility warning**: a comparison warning that the target, pack, version, or timestamp order makes the drift less meaningful.
+- **Threat model**: a structured list of assets, trust boundaries, threats, mitigations, and risk decisions.
+- **Trust boundary**: a line where data or control crosses between components with different trust levels.
+- **STRIDE**: six threat categories: spoofing, tampering, repudiation, information disclosure, denial of service, and elevation of privilege.
+- **Mitigation**: a control or design choice that reduces a threat.
+- **Residual risk**: the risk left after mitigations are considered.
+- **Risk acceptance**: a time-boxed decision to accept residual risk with a reason, owner, and expiry.

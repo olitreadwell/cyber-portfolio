@@ -16,7 +16,10 @@ export function SiteHeader() {
         Skip to content
       </a>
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-2">
-        <nav aria-label="Primary" className="flex items-center gap-4 text-sm font-medium">
+        <nav
+          aria-label="Primary"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium"
+        >
           <Link href="/" className="hover:underline">
             Home
           </Link>
@@ -31,6 +34,9 @@ export function SiteHeader() {
           </Link>
           <Link href="/compare" className="hover:underline">
             Compare
+          </Link>
+          <Link href="/threat-model" className="hover:underline">
+            Threat model
           </Link>
         </nav>
         <ThemeToggle />

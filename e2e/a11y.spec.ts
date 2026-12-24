@@ -7,6 +7,7 @@ const routes = [
   '/verifier',
   '/mappings',
   '/compare',
+  '/threat-model',
   '/contact',
   '/feedback',
   '/help',

@@ -4,9 +4,9 @@ Reusable walkthrough for security engineering, GRC, and application security rol
 
 ## 60-second summary
 
-This repo turns security controls into checks, hashed evidence, human reviews, time-boxed exceptions, and derived audit reports. Exported bundles carry SHA-256 manifests. An optional Ed25519 signature binds a bundle to a key in the reviewer's trust store. A mapping validator checks a crosswalk from the Essential Eight to three target frameworks. A comparator reports drift between two verified bundles.
+This repo turns security controls into checks, hashed evidence, human reviews, time-boxed exceptions, and derived audit reports. Exported bundles carry SHA-256 manifests. An optional Ed25519 signature binds a bundle to a key in the reviewer's trust store. A mapping validator checks a crosswalk from the Essential Eight to three target frameworks. A comparator reports drift between two verified bundles. A threat model validator checks the portfolio's own trust boundaries, STRIDE threats, mitigations, verification paths, and risk acceptance.
 
-The workbench answers which controls have accepted evidence, which gaps are open, and who owns each exception. The verifier answers whether a bundle still matches its ledger and report, and whether a trusted key signed it. The mapping validator answers which target references resolve and where crosswalk coverage is incomplete. The comparator answers what changed since the baseline and whether the two bundles are comparable.
+The workbench answers which controls have accepted evidence, which gaps are open, and who owns each exception. The verifier answers whether a bundle still matches its ledger and report, and whether a trusted key signed it. The mapping validator answers which target references resolve and where crosswalk coverage is incomplete. The comparator answers what changed since the baseline and whether the two bundles are comparable. The threat model validator answers whether each threat still has a real asset, boundary, owner, mitigation, verification path, and valid risk decision.
 
 ## Five-minute demo
 
@@ -53,6 +53,17 @@ The signer refuses a tampered bundle or a key file readable by group or others. 
 pnpm run compare:bundles baseline.json current.json --markdown
 ```
 
+## Threat model demo (60 seconds)
+
+1. Open `http://localhost:3000/threat-model` and confirm the model is `Valid` with 5 assets, 4 boundaries, and 9 threats across all six STRIDE categories.
+2. Point at the accepted browser risk and its reason, owner, and expiry.
+3. Click **Simulate broken model**. Point at the unknown asset and boundary references, missing mitigation and verification, missing owner, high residual risk, and expired acceptance.
+4. Click **Load clean sample** to recover, then run:
+
+```bash
+pnpm run validate:threat-model threat-model.json --json
+```
+
 ## Architecture in one minute
 
 - `src/lib/workbench/evidence-ledger.ts`: append-only records with content hashes and one-time human review.
@@ -66,6 +77,8 @@ pnpm run compare:bundles baseline.json current.json --markdown
 - `src/lib/workbench/evidence-bundle-compare.ts`: compares verified bundles by stable identifiers and derives drift.
 - `src/lib/workbench/bundle-comparison-report.ts`: formats the drift report for terminals and Markdown.
 - `src/lib/workbench/bundle-compare-cli.ts`: verifies two bundle files and runs the comparison.
+- `src/lib/workbench/threat-model.ts`: validates assets, boundaries, STRIDE threats, mitigations, verification paths, and risk acceptance.
+- `src/lib/workbench/demo-threat-model.ts`: clean and broken threat models for the public demo.
 
 ## Design decisions to explain
 
@@ -78,6 +91,7 @@ pnpm run compare:bundles baseline.json current.json --markdown
 - The signing CLI reads one owner-only key file, refuses group or world permissions before reading it, and refuses to sign a bundle that fails integrity checks.
 - A crosswalk resolves every target id through a catalog. Broken references make it invalid, while partial mappings stay visible as warnings.
 - The comparator verifies payload integrity first, then matches evidence and exceptions by stable id. It reports signature metadata without making a trust decision.
+- The threat model validator treats verification paths as evidence pointers, requires time-boxed risk acceptance, and flags high residual risk without an accepted decision.
 
 ## Questions interviewers ask
 
@@ -117,10 +131,15 @@ A spreadsheet cannot tell a stale target control id from a current one. The cata
 
 Every export has new timestamps, digests, and signature bytes. Comparing by stable id turns that noise into a short list of control, evidence, review, exception, and signature changes.
 
+**Why validate a threat model instead of keeping a document?**
+
+A document cannot tell a deleted asset from a current one. Structured validation catches broken trust-boundary links, missing verification, missing owners, and expired risk acceptance before a review.
+
 ## Reuse in other interviews
 
 - For application security roles, focus on untrusted input, trust boundaries, and the signed bundle flow.
 - For GRC roles, focus on Essential Eight controls, exception ownership, crosswalk validation, and report derivation.
 - For assurance roles, focus on baseline comparison, exception expiry, review drift, and signature key changes.
+- For security architecture roles, focus on trust boundaries, STRIDE coverage, mitigation verification, and time-boxed risk acceptance.
 - For platform roles, focus on the append-only ledger, deterministic hashing, and parity between the browser verifier and the CLI.
 - For general developer roles, focus on pure domain modules, typed boundaries, tests, and the design record in `docs/design/`.

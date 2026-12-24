@@ -104,3 +104,22 @@ test('bundle comparator reports drift and shows an unchanged comparison', async 
   await page.getByRole('button', { name: 'Load drift sample' }).click();
   await expect(page.getByText('Changed', { exact: true })).toBeVisible();
 });
+
+test('threat model validator reports broken trust links and recovers', async ({ page }) => {
+  await page.goto('/threat-model');
+  await expect(page.getByRole('heading', { name: 'Threat Model Validator' })).toBeVisible();
+  await expect(page.getByText('Valid', { exact: true })).toBeVisible();
+  await expect(page.getByText('8 mitigated, 1 accepted, 0 open', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Tampering', exact: true, level: 3 })
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Simulate broken model' }).click();
+  await expect(page.getByText('Invalid', { exact: true })).toBeVisible();
+  await expect(page.getByText('UNKNOWN_ASSET_REFERENCE', { exact: true })).toBeVisible();
+  await expect(page.getByText('EXPIRED_RISK_ACCEPTANCE', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Load clean sample' }).click();
+  await expect(page.getByText('Valid', { exact: true })).toBeVisible();
+  await expect(page.getByText('No issues found.', { exact: true })).toBeVisible();
+});

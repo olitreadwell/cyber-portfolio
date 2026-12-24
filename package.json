@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Reusable cyber security portfolio: control evidence, human review, exceptions, audit reports, verifiable evidence bundles, and bundle drift comparison.",
+  "description": "Reusable cyber security portfolio: control evidence, human review, exceptions, audit reports, verifiable evidence bundles, bundle drift comparison, and threat model validation.",
   "engines": {
     "node": ">=22.22.2"
   },
@@ -34,6 +34,7 @@
     "check:external-links": "node scripts/check-external-links.mjs",
     "verify:bundle": "tsx scripts/verify-evidence-bundle.ts",
     "compare:bundles": "tsx scripts/compare-evidence-bundles.ts",
+    "validate:threat-model": "tsx scripts/validate-threat-model.ts",
     "sign:bundle": "tsx scripts/sign-evidence-bundle.ts",
     "llms:generate": "node scripts/generate-llms-txt.mjs",
     "llms:check": "node scripts/generate-llms-txt.mjs --check",

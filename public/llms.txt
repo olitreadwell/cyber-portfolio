@@ -1,6 +1,6 @@
 # Cyber Portfolio
 
-> Reusable cyber security portfolio: control evidence, human review, exceptions, audit reports, verifiable evidence bundles, and bundle drift comparison.
+> Reusable cyber security portfolio: control evidence, human review, exceptions, audit reports, verifiable evidence bundles, bundle drift comparison, and threat model validation.
 
 ## Pages
 
@@ -11,6 +11,7 @@
 - [Help](/help)
 - [Login](/login)
 - [Mappings](/mappings)
+- [Threat Model](/threat-model)
 - [Verifier](/verifier)
 - [Workbench](/workbench)
 

@@ -23,6 +23,10 @@ describe('HomePage', () => {
       'href',
       '/compare'
     );
+    expect(screen.getByRole('link', { name: 'Validate threat model' })).toHaveAttribute(
+      'href',
+      '/threat-model'
+    );
   });
 
   it('has no axe violations', async () => {

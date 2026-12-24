@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/verifier', priority: 0.9 },
     { path: '/mappings', priority: 0.9 },
     { path: '/compare', priority: 0.9 },
+    { path: '/threat-model', priority: 0.9 },
     { path: '/contact', priority: 0.8 },
     { path: '/feedback', priority: 0.8 },
     { path: '/help', priority: 0.8 },

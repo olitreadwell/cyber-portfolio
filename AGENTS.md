@@ -37,7 +37,9 @@ reviews, exceptions, and audit reports. The verifier checks exported bundles
 and optional Ed25519 signatures against an explicit trust store. The mapping
 validator checks cross-framework crosswalks against a versioned catalog. The
 bundle comparator compares two verified bundles and reports assurance drift.
-The demos use bundled sample data and never test real systems.
+The threat model validator checks assets, trust boundaries, STRIDE threats,
+mitigations, verification paths, and time-boxed risk acceptance. The demos use
+bundled sample data and never test real systems.
 
 ## Rules
 
