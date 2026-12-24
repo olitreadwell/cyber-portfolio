@@ -24,6 +24,15 @@ pnpm run verify:bundle evidence-bundle.json --demo-trust --require-signature
 
 The command exits `0` with `Authenticity: SIGNED`. Remove `--demo-trust` to show the same bundle fail with `SIGNATURE_KEY_UNTRUSTED`, because the key is not trusted until the reviewer supplies a trust store.
 
+To show local signing, keep an Ed25519 private key in a `0600` file and run:
+
+```bash
+pnpm run sign:bundle evidence-bundle.json --key-file signing-key.hex --key-id team-key-2026 --out signed-bundle.json
+pnpm run verify:bundle signed-bundle.json --trust-store trust-store.json --require-signature
+```
+
+The signer refuses a tampered bundle or a key file readable by group or others. It never prints key material and never writes a trust store.
+
 ## Mapping validator demo (60 seconds)
 
 1. Open `http://localhost:3000/mappings` and confirm the crosswalk is `Valid` with 24 mappings across 3 frameworks.
@@ -37,6 +46,7 @@ The command exits `0` with `Authenticity: SIGNED`. Remove `--demo-trust` to show
 - `src/lib/workbench/report-builder.ts`: derives control status, coverage, and the Markdown report from the ledger and exceptions.
 - `src/lib/workbench/evidence-bundle.ts`: wraps the payload and a canonical SHA-256 manifest.
 - `src/lib/workbench/bundle-signature.ts`: signs and verifies Ed25519 signatures over canonical JSON, including key validity and revocation checks.
+- `src/lib/workbench/bundle-signing-cli.ts`: checks key file permissions, verifies bundle integrity, signs, and self-checks before writing.
 - `src/lib/workbench/evidence-bundle-verifier.ts`: verifies untrusted bundle input and returns issue codes with JSON paths.
 - `src/lib/workbench/control-mapping.ts`: resolves crosswalk references, rejects duplicates, and derives coverage by target framework.
 - `src/lib/workbench/mapping-catalog.ts`: versioned target frameworks and controls plus the demo Essential Eight crosswalk.
@@ -49,6 +59,7 @@ The command exits `0` with `Authenticity: SIGNED`. Remove `--demo-trust` to show
 - Hashes detect edits. A signature proves that a key in the verifier's trust store signed the bundle. Trust never comes from the bundle itself.
 - Keys rotate by `keyId`. Validity is checked at signing time, and revocation is checked at verification time, so old bundles stay verifiable after a rotation.
 - Private keys never enter the repository, browser, or bundle. The demo public key has no matching private key in the repo.
+- The signing CLI reads one owner-only key file, refuses group or world permissions before reading it, and refuses to sign a bundle that fails integrity checks.
 - A crosswalk resolves every target id through a catalog. Broken references make it invalid, while partial mappings stay visible as warnings.
 
 ## Questions interviewers ask
@@ -60,6 +71,10 @@ A valid signature covers the recomputed payload digest and the declared manifest
 **Why not store the public key inside the bundle?**
 
 A bundle that carries its own public key can vouch for itself. The reviewer needs a key from a separate trust store that they already accept.
+
+**How do you protect the private key during signing?**
+
+The key lives in a `0600` file outside the repo. The CLI checks file permissions before reading it, never accepts key bytes as command arguments, never logs them, and refuses to sign invalid bundles.
 
 **Why canonical JSON?**
 

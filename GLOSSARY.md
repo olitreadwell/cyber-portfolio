@@ -23,6 +23,7 @@ Terms used by the Control Evidence Workbench and the rest of this portfolio.
 - **Bundle signature**: an optional Ed25519 signature over a canonical payload containing the bundle digest, key id, and signing time.
 - **Trust store**: the verifier-owned list of public keys it accepts, with owner, validity window, and revocation fields.
 - **Signing key**: an Ed25519 key pair. Only the public key belongs in a trust store. The private key never belongs in the repository or bundle.
+- **Private key file**: a local file holding one Ed25519 private key as hex. It must be owner-only and never enters the repository or bundle.
 - **Key rotation**: adding a new trusted key with a new key id while old bundles still verify with the old key.
 - **Revocation**: marking a trusted key as no longer acceptable so signatures from it fail at verification time.
 - **Authenticity**: evidence that a trusted key produced the bundle. Separate from integrity, which only shows that the bundle was not edited after export.

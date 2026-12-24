@@ -33,6 +33,7 @@
     "check:links": "node scripts/check-internal-links.mjs",
     "check:external-links": "node scripts/check-external-links.mjs",
     "verify:bundle": "tsx scripts/verify-evidence-bundle.ts",
+    "sign:bundle": "tsx scripts/sign-evidence-bundle.ts",
     "llms:generate": "node scripts/generate-llms-txt.mjs",
     "llms:check": "node scripts/generate-llms-txt.mjs --check",
     "evals": "node evals/run-evals.mjs",

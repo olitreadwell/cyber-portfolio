@@ -54,6 +54,16 @@ pnpm run verify:bundle evidence-bundle.json --demo-trust --require-signature
 The command exits `0` for a valid bundle, `1` for an invalid bundle, and `2` when the file cannot be read. Add `--json` for machine-readable output.
 Pass `--trust-store trust-store.json` for a real trust store. Omitting both trust flags leaves a signed bundle untrusted, because the verifier has no key to check.
 
+To sign a workbench export with your own Ed25519 key, keep the private key in an owner-only file:
+
+```bash
+chmod 600 signing-key.hex
+pnpm run sign:bundle evidence-bundle.json --key-file signing-key.hex --key-id team-key-2026 --out signed-bundle.json
+pnpm run verify:bundle signed-bundle.json --trust-store trust-store.json --require-signature
+```
+
+The key file must contain 64 hex characters and must not be readable by group or others. The signer verifies bundle integrity first, replaces any existing signature, self-checks the result, and never prints key material.
+
 ## Mapping flow
 
 ![Control Mapping Validator dashboard](docs/evidence/mappings.png)
@@ -73,6 +83,7 @@ Pass `--trust-store trust-store.json` for a real trust store. Omitting both trus
 | `pnpm run test:coverage` | Coverage gate |
 | `pnpm run test:e2e` | Playwright end-to-end flow |
 | `pnpm run verify:bundle <file>` | Verify one exported JSON bundle from the shell |
+| `pnpm run sign:bundle <file> --key-file <key.hex> --key-id <id>` | Sign a verified bundle with a local Ed25519 key |
 | `pnpm run lint` | ESLint |
 | `pnpm run typecheck` | TypeScript strict check |
 | `pnpm run check` | Full gate before a commit |
@@ -88,6 +99,7 @@ Pass `--trust-store trust-store.json` for a real trust store. Omitting both trus
 - `src/lib/workbench/canonical-hash.ts`: deterministic canonical JSON and SHA-256 hashing.
 - `src/lib/workbench/evidence-bundle.ts`: builds versioned bundles and their integrity manifests.
 - `src/lib/workbench/bundle-signature.ts`: builds the canonical signing payload and verifies Ed25519 signatures against a trust store.
+- `src/lib/workbench/bundle-signing-cli.ts`: loads an owner-only key file, verifies bundle integrity, signs, self-checks, and writes signed JSON.
 - `src/lib/workbench/demo-signed-bundle.ts`: fixed signed demo bundle and demo trust store. The private key is not in the repo.
 - `src/lib/workbench/evidence-bundle-verifier.ts`: validates shape, hashes, review fields, exceptions, report derivation, and duplicate ids.
 - `src/lib/workbench/control-mapping.ts`: validates crosswalk references, duplicates, per-framework coverage, and partial warnings.
@@ -100,6 +112,7 @@ Pass `--trust-store trust-store.json` for a real trust store. Omitting both trus
 - `src/components/mappings/control-mapping-validator.tsx`: interactive mapping validator UI.
 - `src/app/mappings/page.tsx`: public mapping validator route.
 - `scripts/verify-evidence-bundle.ts`: CLI entry point.
+- `scripts/sign-evidence-bundle.ts`: signing CLI entry point.
 
 ## Design and decisions
 
@@ -107,6 +120,7 @@ Pass `--trust-store trust-store.json` for a real trust store. Omitting both trus
 - [Verifier design brief](docs/design/0002-evidence-bundle-verifier.md)
 - [Signed bundles design brief](docs/design/0003-signed-evidence-bundles.md)
 - [Mapping validator design brief](docs/design/0004-control-mapping-validator.md)
+- [Local signing design brief](docs/design/0005-local-bundle-signing.md)
 - [Interview walkthrough](docs/interview-walkthrough.md)
 - [Glossary](GLOSSARY.md)
 - [ADR 0001: immutable evidence ledger](docs/adr/0001-immutable-evidence-ledger.md)
@@ -114,10 +128,12 @@ Pass `--trust-store trust-store.json` for a real trust store. Omitting both trus
 - [ADR 0003: tamper-evident bundle manifests](docs/adr/0003-tamper-evident-bundle-manifests.md)
 - [ADR 0004: verify signatures against a trust store](docs/adr/0004-verify-bundle-signatures-against-a-trust-store.md)
 - [ADR 0005: validate crosswalks against a versioned catalog](docs/adr/0005-validate-crosswalks-with-a-catalog.md)
+- [ADR 0006: sign bundles from an owner-only key file](docs/adr/0006-sign-bundles-from-an-owner-only-key-file.md)
 - [Learning note](docs/learning/0001-control-evidence.md)
 - [Verifier learning note](docs/learning/0002-tamper-evident-bundles.md)
 - [Signed bundles learning note](docs/learning/0003-signed-evidence-bundles.md)
 - [Mapping validator learning note](docs/learning/0004-control-mapping-validator.md)
+- [Local signing learning note](docs/learning/0005-local-bundle-signing.md)
 
 ## Safety rules
 
@@ -129,6 +145,7 @@ Pass `--trust-store trust-store.json` for a real trust store. Omitting both trus
 - A bundle manifest detects edits and report drift. Without a trusted signature it does not prove who created the bundle.
 - A public key must come from a separate trust store. The verifier never trusts a key embedded in the bundle.
 - Demo signing keys exist only for the sample bundle. Their private keys were discarded and must not be reused.
+- Private key files must stay owner-only and out of git. The signing command refuses group or world readable keys.
 - Input bundles are untrusted. The verifier checks sizes, types, and paths without executing bundle content.
 - Crosswalk mappings are illustrative. A control owner must review every rationale before relying on a mapping for an audit.
 
